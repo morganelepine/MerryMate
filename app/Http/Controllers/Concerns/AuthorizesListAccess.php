@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers\Concerns;
 
-use App\Models\FollowedList;
 use App\Models\GiftList;
 use App\Models\Idea;
 use App\Models\MultipleIdea;
 use App\Support\GuestIdentity;
 use App\Support\GuestListAccess;
+use App\Support\ListAccess;
 use Illuminate\Support\Facades\Auth;
 
 trait AuthorizesListAccess
@@ -28,7 +28,7 @@ trait AuthorizesListAccess
 
         // The guest cookie is ignored once signed in, or a removed follower could still act through it.
         $hasAccess = $userId !== null
-            ? FollowedList::where('user_id', $userId)->where('gift_list_id', $list->id)->exists()
+            ? ListAccess::isReader($userId, $list)
             : GuestListAccess::has($list);
 
         abort_if($list->isPrivate || ! $hasAccess, 403);

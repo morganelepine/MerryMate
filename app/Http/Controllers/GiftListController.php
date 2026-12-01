@@ -11,6 +11,7 @@ use App\Repositories\GiftListRepository;
 use App\Repositories\IdeaRepository;
 use App\Services\GiftListService;
 use App\Support\GuestListAccess;
+use App\Support\ListAccess;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -58,10 +59,9 @@ class GiftListController extends Controller
             abort(404);
         }
 
-        $isFollower = Auth::check()
-            && FollowedList::where('user_id', Auth::id())->where('gift_list_id', $list->id)->exists();
+        $isReader = Auth::check() && ! $isOwner && ListAccess::isReader(Auth::id(), $list);
         $isGuestWithAccess = ! Auth::check() && GuestListAccess::has($list);
-        $hasAccess = $isOwner || $isFollower || $isGuestWithAccess;
+        $hasAccess = $isOwner || $isReader || $isGuestWithAccess;
 
         if ($hasAccess) {
             $user = User::find($list->user_id);
