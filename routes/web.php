@@ -9,6 +9,9 @@ use App\Http\Controllers\GiftListController;
 use App\Http\Controllers\IdeaController;
 use App\Http\Controllers\MultipleIdeaController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\SecretSantaController;
+use App\Http\Controllers\SecretSantaExclusionController;
+use App\Http\Controllers\SecretSantaParticipantController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -103,6 +106,23 @@ Route::get('/lists/{list}', [GiftListController::class, 'show'])->name('lists.sh
 Route::post('/lists/{list}/guest-access', [GiftListController::class, 'guestAccess'])
     ->name('lists.guestAccess')
     ->middleware('throttle:10,1');
+
+// Secret Mate (Secret Santa)
+Route::middleware('auth')->prefix('secret-mate')->name('secret-santas.')->scopeBindings()->group(function () {
+    Route::get('/',                         [SecretSantaController::class, 'index'])->name('index');
+    Route::post('/',                        [SecretSantaController::class, 'store'])->name('store');
+    Route::get('/join/{code}',              [SecretSantaParticipantController::class, 'joinPage'])->name('join');
+    Route::post('/join/{code}',             [SecretSantaParticipantController::class, 'join'])->name('join.store');
+    Route::get('/{secretSanta}',            [SecretSantaController::class, 'show'])->name('show');
+    Route::delete('/{secretSanta}',         [SecretSantaController::class, 'destroy'])->name('destroy');
+    Route::post('/{secretSanta}/draw',      [SecretSantaController::class, 'draw'])->name('draw');
+    Route::post('/{secretSanta}/respond',   [SecretSantaParticipantController::class, 'respond'])->name('respond');
+    Route::put('/{secretSanta}/lists',      [SecretSantaParticipantController::class, 'updateLists'])->name('lists.update');
+    Route::post('/{secretSanta}/participants',                [SecretSantaParticipantController::class, 'store'])->name('participants.store');
+    Route::delete('/{secretSanta}/participants/{participant}', [SecretSantaParticipantController::class, 'destroy'])->name('participants.destroy');
+    Route::post('/{secretSanta}/exclusions',                  [SecretSantaExclusionController::class, 'store'])->name('exclusions.store');
+    Route::delete('/{secretSanta}/exclusions/{exclusion}',    [SecretSantaExclusionController::class, 'destroy'])->name('exclusions.destroy');
+});
 
 // Notifications management
 Route::middleware('auth')->prefix('notifications')->group(function () {

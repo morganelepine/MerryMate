@@ -30,6 +30,12 @@ export default function MobileNav({ visible, unreadCount }) {
                 >
                     Créer une liste
                 </ResponsiveNavLink>
+                <ResponsiveNavLink
+                    href={route("secret-santas.index")}
+                    active={route().current("secret-santas.*")}
+                >
+                    Secret Mate
+                </ResponsiveNavLink>
             </div>
 
             <div className="py-2 border-t border-gray-200">

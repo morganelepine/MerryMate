@@ -8,17 +8,24 @@ const LINKS = [
     { route: "lists.followedLists", icon: "followed", label: "Listes suivies" },
     { route: "lists.listsToFollow", icon: "search", label: "Chercher" },
     { route: "lists.create", icon: "create", label: "Créer" },
+    // Also active on a draw's own page.
+    {
+        route: "secret-santas.index",
+        current: "secret-santas.*",
+        icon: "gifts",
+        label: "Secret Mate",
+    },
     { route: "profile.notifications", icon: "bell", label: "Notifications" },
 ];
 
 export default function DesktopNav({ unreadCount }) {
     return (
         <div className="hidden lg:flex items-center gap-1">
-            {LINKS.map(({ route: name, icon, label }) => (
+            {LINKS.map(({ route: name, current, icon, label }) => (
                 <NavLink
                     key={name}
                     href={route(name)}
-                    active={route().current(name)}
+                    active={route().current(current ?? name)}
                 >
                     <svg
                         xmlns="http://www.w3.org/2000/svg"

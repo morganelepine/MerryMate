@@ -13,7 +13,7 @@ class SecretSantaDrawer
     public const MAX_PARTICIPANTS = 50;
 
     /**
-     * Draw among the accepted participants, once. Pending invitations are left out.
+     * Draw among the accepted participants, once. Pending invitations are cancelled.
      *
      * @throws DomainException when already drawn, too few/many participants, or no assignment fits the exclusions.
      */
@@ -27,6 +27,7 @@ class SecretSantaDrawer
                 throw new DomainException('already_drawn');
             }
 
+            $secretSanta->participants()->where('status', SecretSantaParticipant::STATUS_INVITED)->delete();
             $participantIds = $secretSanta->participants()->accepted()->pluck('id')->all();
 
             if (count($participantIds) < self::MIN_PARTICIPANTS || count($participantIds) > self::MAX_PARTICIPANTS) {

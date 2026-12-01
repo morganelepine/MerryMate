@@ -7,6 +7,8 @@ use App\Models\Idea;
 use App\Models\SecretSanta;
 use App\Models\SecretSantaParticipant;
 use App\Models\User;
+use App\Notifications\NotifySecretSantaDrawn;
+use App\Notifications\NotifySecretSantaInvitation;
 use App\Services\SecretSantaDrawer;
 use DomainException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -61,22 +63,16 @@ class SecretSantaTest extends TestCase
         return $list;
     }
 
-    public function test_only_accepted_participants_are_drawn(): void
+    public function test_every_accepted_participant_gets_someone(): void
     {
         [$secretSanta, $participants] = $this->createSecretSanta(3);
-        $pending = $secretSanta->participants()->create([
-            'user_id' => User::factory()->create()->id,
-            'status' => SecretSantaParticipant::STATUS_INVITED,
-        ]);
 
         (new SecretSantaDrawer)->draw($secretSanta);
 
         $this->assertNotNull($secretSanta->fresh()->drawn_at);
-        $this->assertNull($pending->fresh()->receiver_id);
         foreach ($participants as $participant) {
             $this->assertNotNull($participant->fresh()->receiver_id);
         }
-        $this->assertSame(0, SecretSantaParticipant::where('receiver_id', $pending->id)->count());
     }
 
     public function test_a_draw_cannot_happen_twice(): void
@@ -194,5 +190,172 @@ class SecretSantaTest extends TestCase
 
         $this->assertArrayNotHasKey('receiver_id', $participant->fresh()->toArray());
         $this->assertArrayNotHasKey('invite_code', $secretSanta->fresh()->toArray());
+    }
+
+    public function test_pending_invitations_are_cancelled_by_the_draw(): void
+    {
+        [$secretSanta] = $this->createSecretSanta(3);
+        $pending = $secretSanta->participants()->create([
+            'user_id' => User::factory()->create()->id,
+            'status' => SecretSantaParticipant::STATUS_INVITED,
+        ]);
+
+        (new SecretSantaDrawer)->draw($secretSanta);
+
+        $this->assertModelMissing($pending);
+    }
+
+    public function test_the_organizer_creates_a_draw_and_takes_part(): void
+    {
+        $organizer = User::factory()->create();
+
+        $this->actingAs($organizer)
+            ->post('/secret-mate', ['name' => 'Noël', 'budget' => '30,50', 'exchange_date' => now()->addWeek()->toDateString()])
+            ->assertRedirect();
+
+        $secretSanta = SecretSanta::firstOrFail();
+        $this->assertSame('30.50', $secretSanta->budget);
+        $this->assertSame(SecretSantaParticipant::STATUS_ACCEPTED, $secretSanta->participants()->sole()->status);
+        $this->assertSame($organizer->id, $secretSanta->participants()->sole()->user_id);
+    }
+
+    public function test_the_organizer_can_only_pick_owners_of_lists_they_follow(): void
+    {
+        Notification::fake();
+        [$secretSanta, [$organizer]] = $this->createSecretSanta(1);
+        [$friend, $friendList] = $this->createGiftListWithOwner();
+        $organizer->user->followedLists()->attach($friendList, ['private_code' => '1234']);
+        $stranger = User::factory()->create();
+
+        $this->actingAs($organizer->user)
+            ->post("/secret-mate/{$secretSanta->id}/participants", ['user_ids' => [$stranger->id]])
+            ->assertSessionHasErrors('user_ids.0');
+
+        $this->actingAs($organizer->user)
+            ->post("/secret-mate/{$secretSanta->id}/participants", ['user_ids' => [$friend->id]])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(SecretSantaParticipant::STATUS_INVITED, $secretSanta->participants()->where('user_id', $friend->id)->value('status'));
+        Notification::assertSentTo($friend, NotifySecretSantaInvitation::class);
+    }
+
+    public function test_an_invitee_accepts_with_their_own_shared_lists_only(): void
+    {
+        [$secretSanta] = $this->createSecretSanta(1);
+        $invitee = $secretSanta->participants()->create([
+            'user_id' => User::factory()->create()->id,
+            'status' => SecretSantaParticipant::STATUS_INVITED,
+        ]);
+        $ownList = GiftList::factory()->create(['user_id' => $invitee->user_id, 'user_name' => 'x']);
+        $privateList = GiftList::factory()->create(['user_id' => $invitee->user_id, 'user_name' => 'x', 'isPrivate' => true]);
+        [, $otherList] = $this->createGiftListWithOwner();
+
+        foreach ([$privateList, $otherList] as $forbiddenList) {
+            $this->actingAs($invitee->user)
+                ->post("/secret-mate/{$secretSanta->id}/respond", ['accept' => true, 'list_ids' => [$forbiddenList->id]])
+                ->assertSessionHasErrors('list_ids.0');
+        }
+
+        $this->actingAs($invitee->user)
+            ->post("/secret-mate/{$secretSanta->id}/respond", ['accept' => true, 'list_ids' => [$ownList->id]])
+            ->assertRedirect();
+
+        $this->assertSame(SecretSantaParticipant::STATUS_ACCEPTED, $invitee->fresh()->status);
+        $this->assertSame([$ownList->id], $invitee->lists()->pluck('gift_lists.id')->all());
+    }
+
+    public function test_strangers_and_decliners_cannot_see_a_draw(): void
+    {
+        [$secretSanta] = $this->createSecretSanta(3);
+        $decliner = $secretSanta->participants()->create([
+            'user_id' => User::factory()->create()->id,
+            'status' => SecretSantaParticipant::STATUS_DECLINED,
+        ]);
+
+        $this->actingAs(User::factory()->create())->get("/secret-mate/{$secretSanta->id}")->assertForbidden();
+        $this->actingAs($decliner->user)->get("/secret-mate/{$secretSanta->id}")->assertForbidden();
+    }
+
+    public function test_only_the_organizer_draws_and_everyone_is_notified(): void
+    {
+        Notification::fake();
+        [$secretSanta, $participants] = $this->createSecretSanta(3);
+
+        $this->actingAs($participants[1]->user)->post("/secret-mate/{$secretSanta->id}/draw")->assertForbidden();
+
+        $this->actingAs($participants[0]->user)->post("/secret-mate/{$secretSanta->id}/draw")->assertSessionHasNoErrors();
+
+        $this->assertTrue($secretSanta->fresh()->isDrawn());
+        Notification::assertSentTo(collect($participants)->pluck('user'), NotifySecretSantaDrawn::class);
+    }
+
+    public function test_the_organizer_only_learns_who_they_drew(): void
+    {
+        [$secretSanta, $participants] = $this->createSecretSanta(4);
+        $organizer = $participants[0];
+        (new SecretSantaDrawer)->draw($secretSanta);
+        $drawn = $organizer->fresh()->receiver;
+
+        $response = $this->actingAs($organizer->user)->get("/secret-mate/{$secretSanta->id}");
+
+        $response->assertInertia(fn (Assert $page) => $page
+            ->where('receiver.name', $drawn->user->name)
+            ->where('secretSanta.canManage', false)
+            ->has('exclusions', 0)
+            ->missing('participants.0.receiver_id')
+        );
+        $this->assertStringNotContainsString('receiver_id', $response->getContent());
+    }
+
+    public function test_an_impossible_draw_is_reported_to_the_organizer(): void
+    {
+        [$secretSanta, [$a, $b, $c]] = $this->createSecretSanta(3);
+        foreach ([$a, $b] as $giver) {
+            $secretSanta->exclusions()->create(['giver_id' => $giver->id, 'receiver_id' => $c->id]);
+        }
+
+        $this->actingAs($a->user)
+            ->post("/secret-mate/{$secretSanta->id}/draw")
+            ->assertSessionHasErrors('draw');
+    }
+
+    public function test_exclusions_only_link_participants_of_the_same_draw(): void
+    {
+        [$secretSanta, [$organizer, $other]] = $this->createSecretSanta(2);
+        [, [$outsider]] = $this->createSecretSanta(1);
+
+        $this->actingAs($organizer->user)
+            ->post("/secret-mate/{$secretSanta->id}/exclusions", ['giver_id' => $organizer->id, 'receiver_id' => $outsider->id])
+            ->assertSessionHasErrors('receiver_id');
+
+        $this->actingAs($organizer->user)
+            ->post("/secret-mate/{$secretSanta->id}/exclusions", ['giver_id' => $organizer->id, 'receiver_id' => $other->id])
+            ->assertSessionHasNoErrors();
+        $this->assertSame(1, $secretSanta->exclusions()->count());
+    }
+
+    public function test_anyone_with_the_link_can_join_until_the_draw(): void
+    {
+        [$secretSanta] = $this->createSecretSanta(3);
+        $newcomer = User::factory()->create();
+        $link = "/secret-mate/join/{$secretSanta->invite_code}";
+
+        $this->actingAs($newcomer)->get($link)->assertOk();
+        $this->actingAs($newcomer)->post($link, ['list_ids' => []])->assertRedirect("/secret-mate/{$secretSanta->id}");
+        $this->assertSame(SecretSantaParticipant::STATUS_ACCEPTED, $secretSanta->participants()->where('user_id', $newcomer->id)->value('status'));
+
+        (new SecretSantaDrawer)->draw($secretSanta);
+        $this->actingAs(User::factory()->create())->post($link, ['list_ids' => []])->assertForbidden();
+    }
+
+    public function test_the_secret_santa_lands_on_the_list_itself(): void
+    {
+        [$secretSanta, [, , $receiver]] = $this->createSecretSanta(3);
+        $list = $this->shareList($receiver);
+        $giver = $this->drawAndFindGiverOf($secretSanta, $receiver);
+
+        $this->actingAs($giver->user)
+            ->get("/lists/{$list->id}")
+            ->assertInertia(fn (Assert $page) => $page->where('isReader', true));
     }
 }

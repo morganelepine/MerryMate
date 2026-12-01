@@ -15,7 +15,7 @@ export default function Show({
     ideas_reserved,
     ideas_purchased,
     availableIdeasCount,
-    followedLists,
+    isReader,
     brandNotes,
     guestAccessGranted,
     canArchive,
@@ -39,10 +39,6 @@ export default function Show({
             <GuestPrivateCode list={list} />
         );
     }
-
-    const listIsFollowed = followedLists.some(
-        (followedList) => followedList.gift_list_id === list.id,
-    );
 
     const isConnectedUser = list.user_id === auth.user.id;
 
@@ -69,7 +65,7 @@ export default function Show({
                 <AuthPrivateList auth={auth} list={list} ideas={ideas} />
             )}
 
-            {!isConnectedUser && listIsFollowed && (
+            {!isConnectedUser && isReader && (
                 <UserList
                     auth={auth}
                     list={list}
@@ -80,7 +76,7 @@ export default function Show({
                 />
             )}
 
-            {!isConnectedUser && !listIsFollowed && (
+            {!isConnectedUser && !isReader && (
                 <AuthPrivateCode auth={auth} list={list} />
             )}
         </div>
@@ -95,7 +91,7 @@ Show.propTypes = {
     ideas_reserved: PropTypes.array,
     ideas_purchased: PropTypes.array,
     availableIdeasCount: PropTypes.number,
-    followedLists: PropTypes.array,
+    isReader: PropTypes.bool,
     brandNotes: PropTypes.objectOf(PropTypes.string),
     guestAccessGranted: PropTypes.bool,
     canArchive: PropTypes.bool,

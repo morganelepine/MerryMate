@@ -32,7 +32,10 @@ return new class extends Migration
 
         Schema::create('secret_santa_participant_list', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('secret_santa_participant_id')->constrained('secret_santa_participants')->cascadeOnDelete();
+            // MySQL caps identifiers at 64 characters: the generated foreign key name is longer.
+            $table->foreignId('secret_santa_participant_id')
+                ->constrained('secret_santa_participants', 'id', 'ss_participant_list_participant_fk')
+                ->cascadeOnDelete();
             $table->foreignId('gift_list_id')->constrained('gift_lists')->cascadeOnDelete();
             $table->unique(['secret_santa_participant_id', 'gift_list_id'], 'secret_santa_participant_list_unique');
         });

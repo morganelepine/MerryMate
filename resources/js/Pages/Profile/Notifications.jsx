@@ -6,6 +6,7 @@ import ListFollowed from "@/Components/Profile/Notifications/ListFollowed";
 import RequestAccessToList from "@/Components/Profile/Notifications/RequestAccessToList";
 import RequestDeclined from "@/Components/Profile/Notifications/RequestDeclined";
 import RequestAccepted from "@/Components/Profile/Notifications/RequestAccepted";
+import SecretSantaNotification from "@/Components/Profile/Notifications/SecretSantaNotification";
 import { getAllNotifications } from "@/api/notifications";
 import { PAGE_BODY } from "@/Layouts/Partials/pageContainer";
 
@@ -58,6 +59,15 @@ export default function Notifications({ auth }) {
                             ) {
                                 return (
                                     <RequestAccepted
+                                        key={notification.id}
+                                        notification={notification}
+                                    />
+                                );
+                            } else if (
+                                notification.type.startsWith("secret-santa-")
+                            ) {
+                                return (
+                                    <SecretSantaNotification
                                         key={notification.id}
                                         notification={notification}
                                     />

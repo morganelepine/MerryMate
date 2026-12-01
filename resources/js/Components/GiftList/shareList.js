@@ -3,9 +3,8 @@ import { toast } from "sonner";
 const buildShareMessage = (list) =>
     `Voici le lien vers ma liste : ${route("lists.show", list.id)}\nCode secret : ${list.private_code}`;
 
-export const shareList = async (list) => {
-    const text = buildShareMessage(list);
-
+// Native share sheet when there is one, clipboard otherwise.
+export const shareText = async (text, copiedMessage) => {
     if (navigator.share) {
         try {
             await navigator.share({ text });
@@ -21,8 +20,11 @@ export const shareList = async (list) => {
 
     try {
         await navigator.clipboard.writeText(text);
-        toast.success("Lien et code copiés !");
+        toast.success(copiedMessage);
     } catch {
         toast.error("Oops, une erreur est survenue.");
     }
 };
+
+export const shareList = (list) =>
+    shareText(buildShareMessage(list), "Lien et code copiés !");

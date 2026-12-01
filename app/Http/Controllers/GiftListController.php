@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\BrandNote;
-use App\Models\FollowedList;
 use App\Models\GiftList;
 use App\Models\User;
 use App\Notifications\NotifyListFollowed;
@@ -81,7 +80,7 @@ class GiftListController extends Controller
                 'ideas_reserved' => [],
                 'ideas_purchased' => [],
                 'availableIdeasCount' => 0,
-                'followedLists' => [],
+                'isReader' => false,
                 'brandNotes' => (object) [],
                 'guestAccessGranted' => false,
             ]);
@@ -92,9 +91,6 @@ class GiftListController extends Controller
         $ideas_available = $isOwner ? [] : $this->ideaRepository->getIdeasByStatus($id, ['available']);
         $ideas_reserved = $isOwner ? [] : $this->ideaRepository->getUnavailableIdeasByStatus($id, 'reserved');
         $ideas_purchased = $isOwner ? [] : $this->ideaRepository->getUnavailableIdeasByStatus($id, 'purchased');
-
-        // Get lists followed by auth user
-        $followedLists = Auth::check() ? FollowedList::where('user_id', Auth::id())->get() : collect();
 
         // Brand notes belong to the list owner and apply to all their lists. Cast so an empty map is sent as {}, not [].
         $brandNotes = (object) BrandNote::where('user_id', $list->user_id)->pluck('content', 'brand')->all();
@@ -116,7 +112,8 @@ class GiftListController extends Controller
             'ideas_reserved' => $ideas_reserved,
             'ideas_purchased' => $ideas_purchased,
             'availableIdeasCount' => $availableIdeasCount,
-            'followedLists' => $followedLists,
+            // A follower, or the Secret Santa who drew the owner.
+            'isReader' => $isReader,
             'brandNotes' => $brandNotes,
             'guestAccessGranted' => $isGuestWithAccess,
             'canArchive' => $canArchive,

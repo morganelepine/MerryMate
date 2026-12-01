@@ -72,9 +72,7 @@ export default function Budget({ auth, ideas, recipients, year, years }) {
         >
             <Head title="Budget cadeaux" />
 
-            <div
-                className={`${HOME_WIDTH} ${PAGE_BODY_SPACING} space-y-6`}
-            >
+            <div className={`${HOME_WIDTH} ${PAGE_BODY_SPACING} space-y-6`}>
                 <div
                     className={`${CARD_SURFACE} flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between`}
                 >
@@ -152,7 +150,7 @@ export default function Budget({ auth, ideas, recipients, year, years }) {
                             Cadeaux par proche
                         </h2>
                         <p className="mt-1 text-sm text-gray-500">
-                            {year} · {occasionLabel} · Clique sur un statut pour
+                            {year} ~ {occasionLabel} ~ Clique sur un statut pour
                             le modifier.
                         </p>
                     </div>

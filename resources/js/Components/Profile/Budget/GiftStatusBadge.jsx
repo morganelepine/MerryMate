@@ -43,7 +43,7 @@ export default function GiftStatusBadge({
             aria-label={`${giftTitle} acheté`}
             aria-disabled={disabled}
             onClick={disabled ? undefined : onToggle}
-            title={`${label} · passer en ${GIFT_STATUS[otherStatus(status)].label.toLowerCase()}`}
+            title={`${label} ~ passer en ${GIFT_STATUS[otherStatus(status)].label.toLowerCase()}`}
             className={`${BADGE} ${badge} transition hover:brightness-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-300 aria-disabled:opacity-50 aria-disabled:cursor-wait`}
         >
             {iconElement}

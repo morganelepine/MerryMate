@@ -1,6 +1,7 @@
 import PropTypes from "prop-types";
 import NotifDate from "@/Components/Profile/Notifications/Utils/NotifDate";
 import { LIST_CARD } from "@/Components/GiftList/listCard";
+import { NAV_ICONS } from "@/Components/Utils/navIcons";
 
 const TONES = {
     orange: "bg-orange-100 text-orange-700",
@@ -9,7 +10,7 @@ const TONES = {
     gray: "bg-gray-100 text-gray-600",
 };
 
-// Heroicons solid paths, except "declined" which is an outline icon.
+// Heroicons solid paths, except "declined" and "gift" which are outline icons.
 const ICONS = {
     followed: {
         solid: true,
@@ -23,6 +24,7 @@ const ICONS = {
         solid: true,
         d: "M2.25 12c0-5.385 4.365-9.75 9.75-9.75s9.75 4.365 9.75 9.75-4.365 9.75-9.75 9.75S2.25 17.385 2.25 12Zm13.36-1.814a.75.75 0 1 0-1.22-.872l-3.236 4.53L9.53 12.22a.75.75 0 0 0-1.06 1.06l2.25 2.25a.75.75 0 0 0 1.14-.094l3.75-5.25Z",
     },
+    gift: { solid: false, d: NAV_ICONS.gifts },
     declined: {
         solid: false,
         d: "M18.364 18.364A9 9 0 0 0 5.636 5.636m12.728 12.728A9 9 0 0 1 5.636 5.636m12.728 12.728L5.636 5.636",

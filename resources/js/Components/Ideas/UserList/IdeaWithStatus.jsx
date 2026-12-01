@@ -60,7 +60,7 @@ export default function IdeaWithStatus({ idea, status, actions }) {
                     >
                         {variant.label}
                         {idea.is_mine ? " par toi" : ` par ${idea.status_user}`}
-                        {" · "}
+                        {" ~ "}
                         {dayjs(idea.updated_at).fromNow()}
                     </p>
                 </div>

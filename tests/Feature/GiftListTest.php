@@ -352,7 +352,7 @@ class GiftListTest extends TestCase
 
         $this->actingAs($follower)->get("/lists/{$giftList->id}")->assertInertia(fn ($page) => $page
             ->has('ideas', 0)
-            ->has('followedLists', 0)
+            ->where('isReader', false)
         );
     }
 
