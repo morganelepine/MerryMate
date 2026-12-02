@@ -29,7 +29,7 @@ export default function Join({ auth, secretSanta, code, myLists }) {
             title={secretSanta.name}
             subtitle={subtitle}
         >
-            <Head title={`Secret Mate ~ ${secretSanta.name}`} />
+            <Head title={`SecretMate ~ ${secretSanta.name}`} />
 
             <div className={PAGE_BODY}>
                 <section className={PANEL}>

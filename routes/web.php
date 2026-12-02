@@ -107,7 +107,7 @@ Route::post('/lists/{list}/guest-access', [GiftListController::class, 'guestAcce
     ->name('lists.guestAccess')
     ->middleware('throttle:10,1');
 
-// Secret Mate (Secret Santa)
+// SecretMate (Secret Santa)
 Route::middleware('auth')->prefix('secret-mate')->name('secret-santas.')->scopeBindings()->group(function () {
     Route::get('/',                         [SecretSantaController::class, 'index'])->name('index');
     Route::post('/',                        [SecretSantaController::class, 'store'])->name('store');

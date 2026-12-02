@@ -43,7 +43,7 @@ export default function ParticipationPanel({ secretSanta, me, myLists }) {
             <p className="mt-1 text-sm text-gray-500">
                 {isInvited
                     ? `${secretSanta.organizer} t'invite à ce tirage.`
-                    : "Tu pourras les changer à tout moment, même après le tirage."}{" "}
+                    : "Tu pourras les changer à tout moment, même après le tirage."}
             </p>
             <form onSubmit={submit} className="mt-4">
                 <ListPicker

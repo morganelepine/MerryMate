@@ -72,14 +72,14 @@ export default function QuickActions() {
 
     return (
         <nav aria-label="Raccourcis">
-            <ul className="grid grid-cols-3 gap-3 lg:grid-cols-5">
+            <ul className="grid grid-cols-3 gap-3 lg:grid-cols-6">
                 <li>
                     <Tile
                         primary
                         href={route("lists.create")}
                         icon="create"
                         title="Créer une liste"
-                        subtitle="Anniversaire, Noël, naissance…"
+                        subtitle="Anniversaire, Noël..."
                     />
                 </li>
                 <li>
@@ -87,7 +87,7 @@ export default function QuickActions() {
                         href={route("lists.listsToFollow")}
                         icon="search"
                         title="Chercher"
-                        subtitle="Trouver la liste d’un·e proche"
+                        subtitle="La liste d’un·e proche"
                     />
                 </li>
                 <li>
@@ -104,6 +104,14 @@ export default function QuickActions() {
                         icon="gifts"
                         title="Cadeaux reçus"
                         subtitle="Ceux qu’on t’a offerts"
+                    />
+                </li>
+                <li>
+                    <Tile
+                        href={route("secret-santas.index")}
+                        icon="sparkles"
+                        title="SecretMate"
+                        subtitle="Tirer au sort entre proches"
                     />
                 </li>
                 <li>

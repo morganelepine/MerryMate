@@ -1,7 +1,7 @@
 import PropTypes from "prop-types";
 import { Link } from "@inertiajs/react";
 import CardArrow from "@/Components/GiftList/CardArrow";
-import InitialsAvatar from "@/Components/Utils/InitialsAvatar";
+import ParticipantAvatar from "@/Components/SecretSanta/ParticipantAvatar";
 import { LIST_CARD, LIST_CARD_HOVER } from "@/Components/GiftList/listCard";
 import { PANEL } from "@/Components/Utils/surfaces";
 import { fullName } from "@/Components/SecretSanta/secretSantaHelpers";
@@ -21,15 +21,8 @@ export default function ReceiverPanel({ receiver }) {
                 Tu as tiré…
             </h2>
             <p className="mt-3 flex items-center gap-3 text-lg font-semibold text-gray-900">
-                <InitialsAvatar
-                    name={receiver.name}
-                    lastName={receiver.last_name}
-                />
+                <ParticipantAvatar icon={receiver.icon} size="lg" />
                 {name}
-            </p>
-            <p className="mt-2 text-sm text-gray-500">
-                Chut ! {receiver.name} ne sait pas que c&apos;est toi qui lui
-                offre un cadeau.
             </p>
 
             {receiver.lists.length > 0 ? (
@@ -62,6 +55,7 @@ ReceiverPanel.propTypes = {
     receiver: PropTypes.shape({
         name: PropTypes.string.isRequired,
         last_name: PropTypes.string,
+        icon: PropTypes.string.isRequired,
         lists: PropTypes.arrayOf(
             PropTypes.shape({
                 id: PropTypes.number.isRequired,

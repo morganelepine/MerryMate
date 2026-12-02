@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Notifications\NotifySecretSantaDrawn;
 use App\Notifications\NotifySecretSantaInvitation;
 use App\Services\SecretSantaDrawer;
+use App\Support\SecretMateIcons;
 use DomainException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
@@ -102,7 +103,8 @@ class SecretSantaTest extends TestCase
         try {
             (new SecretSantaDrawer)->draw($secretSanta);
             $this->fail('The draw should be impossible.');
-        } catch (DomainException) {
+        } catch (DomainException $exception) {
+            $this->assertSame('impossible', $exception->getMessage());
         }
 
         $this->assertNull($secretSanta->fresh()->drawn_at);
@@ -286,7 +288,37 @@ class SecretSantaTest extends TestCase
         $this->actingAs($participants[0]->user)->post("/secret-mate/{$secretSanta->id}/draw")->assertSessionHasNoErrors();
 
         $this->assertTrue($secretSanta->fresh()->isDrawn());
-        Notification::assertSentTo(collect($participants)->pluck('user'), NotifySecretSantaDrawn::class);
+        Notification::assertSentTo(
+            collect($participants)->pluck('user'),
+            NotifySecretSantaDrawn::class,
+            fn ($notification, array $channels) => in_array('mail', $channels),
+        );
+    }
+
+    public function test_the_drawn_e_mail_does_not_reveal_who_was_drawn(): void
+    {
+        [$secretSanta, $participants] = $this->createSecretSanta(3);
+        (new SecretSantaDrawer)->draw($secretSanta);
+
+        foreach ($participants as $participant) {
+            $mail = (new NotifySecretSantaDrawn($secretSanta))->toMail($participant->user)->render();
+            $drawn = $participant->fresh()->receiver->user;
+
+            $this->assertStringNotContainsString($drawn->name, (string) $mail);
+        }
+    }
+
+    public function test_each_participant_gets_a_different_icon(): void
+    {
+        [, $participants] = $this->createSecretSanta(5);
+
+        $icons = collect($participants)->map(fn ($participant) => $participant->fresh()->icon);
+
+        $this->assertCount(5, $icons->unique());
+        $this->assertEmpty($icons->diff(SecretMateIcons::all()));
+        foreach ($icons as $icon) {
+            $this->assertFileExists(public_path("images/secret-mate/{$icon}.svg"));
+        }
     }
 
     public function test_the_organizer_only_learns_who_they_drew(): void

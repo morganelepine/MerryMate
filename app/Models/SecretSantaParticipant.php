@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\SecretMateIcons;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -23,6 +24,16 @@ class SecretSantaParticipant extends Model
     protected $hidden = [
         'receiver_id',
     ];
+
+    protected static function booted(): void
+    {
+        // Kept when someone leaves and comes back: updateOrCreate only creates once.
+        static::creating(function (SecretSantaParticipant $participant) {
+            $participant->icon ??= SecretMateIcons::pick(
+                self::where('secret_santa_id', $participant->secret_santa_id)->pluck('icon')->filter()->all(),
+            );
+        });
+    }
 
     public function secretSanta(): BelongsTo
     {

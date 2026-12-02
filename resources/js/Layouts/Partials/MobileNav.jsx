@@ -34,7 +34,7 @@ export default function MobileNav({ visible, unreadCount }) {
                     href={route("secret-santas.index")}
                     active={route().current("secret-santas.*")}
                 >
-                    Secret Mate
+                    SecretMate
                 </ResponsiveNavLink>
             </div>
 

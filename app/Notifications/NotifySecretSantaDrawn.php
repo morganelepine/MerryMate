@@ -4,10 +4,11 @@ namespace App\Notifications;
 
 use App\Models\SecretSanta;
 use Illuminate\Bus\Queueable;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /**
- * Only says the draw happened: who was drawn is shown on the Secret Santa page, never stored here.
+ * Only says the draw happened: who was drawn is shown on the SecretMate page, never stored or e-mailed.
  */
 class NotifySecretSantaDrawn extends Notification
 {
@@ -19,7 +20,17 @@ class NotifySecretSantaDrawn extends Notification
 
     public function via(object $notifiable): array
     {
-        return ['database'];
+        return ['database', 'mail'];
+    }
+
+    public function toMail(object $notifiable): MailMessage
+    {
+        return (new MailMessage)
+            ->subject("Le tirage « {$this->secretSanta->name} » a eu lieu")
+            ->greeting("Bonjour {$notifiable->name},")
+            ->line("Le tirage au sort « {$this->secretSanta->name} » vient d'avoir lieu. Découvre à qui tu vas offrir un cadeau… et garde le secret !")
+            ->action('Découvrir qui j\'ai tiré', route('secret-santas.show', $this->secretSanta))
+            ->salutation('À bientôt sur MerryMate !');
     }
 
     public function toArray(object $notifiable): array

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\NotifiesAfterResponse;
 use App\Models\SecretSanta;
 use App\Models\SecretSantaParticipant;
 use App\Notifications\NotifySecretSantaDrawn;
@@ -11,12 +12,13 @@ use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Notification;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class SecretSantaController extends Controller
 {
+    use NotifiesAfterResponse;
+
     private const DRAW_ERRORS = [
         'already_drawn' => 'Le tirage a déjà eu lieu.',
         'participant_count' => 'Il faut entre '.SecretSantaDrawer::MIN_PARTICIPANTS.' et '.SecretSantaDrawer::MAX_PARTICIPANTS.' participants ayant accepté.',
@@ -76,6 +78,7 @@ class SecretSantaController extends Controller
                 'name' => $participant->user->name,
                 'last_name' => $participant->user->last_name,
                 'status' => $participant->status,
+                'icon' => $participant->icon,
                 'isMe' => $participant->user_id === $user->id,
             ]);
 
@@ -119,7 +122,7 @@ class SecretSantaController extends Controller
         }
 
         $participants = $secretSanta->participants()->accepted()->with('user')->get()->pluck('user');
-        Notification::send($participants, new NotifySecretSantaDrawn($secretSanta));
+        $this->notifyAfterResponse($participants, new NotifySecretSantaDrawn($secretSanta));
 
         return back();
     }
@@ -138,6 +141,7 @@ class SecretSantaController extends Controller
         return $receiver ? [
             'name' => $receiver->user->name,
             'last_name' => $receiver->user->last_name,
+            'icon' => $receiver->icon,
             'lists' => $receiver->lists->map->only('id', 'name'),
         ] : null;
     }

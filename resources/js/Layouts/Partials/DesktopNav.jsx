@@ -12,8 +12,8 @@ const LINKS = [
     {
         route: "secret-santas.index",
         current: "secret-santas.*",
-        icon: "gifts",
-        label: "Secret Mate",
+        icon: "sparkles",
+        label: "SecretMate",
     },
     { route: "profile.notifications", icon: "bell", label: "Notifications" },
 ];

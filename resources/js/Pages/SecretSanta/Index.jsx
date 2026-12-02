@@ -26,7 +26,7 @@ export default function Index({ auth, secretSantas }) {
     return (
         <AuthenticatedLayout
             user={auth.user}
-            title="Secret Mate"
+            title="SecretMate"
             subtitle="Tire au sort à qui chacun offre un cadeau, sans que personne ne sache qui l'a tiré."
             actions={
                 <PrimaryButton
@@ -49,7 +49,7 @@ export default function Index({ auth, secretSantas }) {
                 </PrimaryButton>
             }
         >
-            <Head title="Secret Mate" />
+            <Head title="SecretMate" />
 
             <div className={PAGE_BODY}>
                 {secretSantas.length > 0 ? (

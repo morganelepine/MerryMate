@@ -7,10 +7,10 @@ import InputLabel from "@/Components/Utils/InputLabel";
 import SectionHeader from "@/Components/Utils/SectionHeader";
 import { INPUT_CLASSES } from "@/Components/Utils/TextInput";
 import { PANEL } from "@/Components/Utils/surfaces";
-import {
-    ROW_ACTION,
-    fullName,
-} from "@/Components/SecretSanta/secretSantaHelpers";
+import { ROW_ACTION } from "@/Components/Utils/rowAction";
+import { fullName } from "@/Components/SecretSanta/secretSantaHelpers";
+
+const TITLE_ID = "exclusions-title";
 
 // One way only: "A ne tire pas B" still lets B draw A.
 export default function ExclusionsPanel({
@@ -44,7 +44,11 @@ export default function ExclusionsPanel({
                 secretSanta: secretSanta.id,
                 exclusion: exclusion.id,
             }),
-            { preserveScroll: true },
+            {
+                preserveScroll: true,
+                // The row is gone: land on the section title.
+                onSuccess: () => document.getElementById(TITLE_ID)?.focus(),
+            },
         );
 
     const select = (name, label) => (
@@ -78,7 +82,11 @@ export default function ExclusionsPanel({
 
     return (
         <section className={PANEL}>
-            <SectionHeader title="Exclusions" count={exclusions.length} />
+            <SectionHeader
+                titleId={TITLE_ID}
+                title="Exclusions"
+                count={exclusions.length}
+            />
             <p className="mt-3 text-sm text-gray-500">
                 Pour éviter, par exemple, qu&apos;une personne tire son
                 conjoint. Une exclusion ne vaut que dans un sens.

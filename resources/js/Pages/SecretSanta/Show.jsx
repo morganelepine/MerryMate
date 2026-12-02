@@ -36,7 +36,7 @@ export default function Show({
             title={secretSanta.name}
             subtitle={subtitle}
         >
-            <Head title={`Secret Mate ~ ${secretSanta.name}`} />
+            <Head title={`SecretMate ~ ${secretSanta.name}`} />
 
             <div className={`${PAGE_BODY} space-y-6`}>
                 {receiver && <ReceiverPanel receiver={receiver} />}

@@ -1,16 +1,16 @@
 import PropTypes from "prop-types";
-import { router, useForm } from "@inertiajs/react";
+import { useForm } from "@inertiajs/react";
 import { toast } from "sonner";
 import PrimaryButton from "@/Components/Buttons/PrimaryButton";
 import OutlineButton from "@/Components/Buttons/OutlineButton";
 import Checkbox from "@/Components/Utils/Checkbox";
-import InitialsAvatar from "@/Components/Utils/InitialsAvatar";
 import InputError from "@/Components/Utils/InputError";
+import RemovableRow from "@/Components/Utils/RemovableRow";
+import ParticipantAvatar from "@/Components/SecretSanta/ParticipantAvatar";
 import SectionHeader from "@/Components/Utils/SectionHeader";
 import { PANEL } from "@/Components/Utils/surfaces";
 import { shareText } from "@/Components/GiftList/shareList";
 import {
-    ROW_ACTION,
     STATUS_LABELS,
     fullName,
 } from "@/Components/SecretSanta/secretSantaHelpers";
@@ -81,25 +81,63 @@ InviteForm.propTypes = {
     invitableUsers: PropTypes.array.isRequired,
 };
 
-export default function ParticipantsPanel({
-    secretSanta,
-    participants,
-    invitableUsers,
-    inviteUrl,
-}) {
-    const remove = (participant) =>
-        router.delete(
+const TITLE_ID = "participants-title";
+
+function ParticipantRow({ secretSanta, participant }) {
+    const { delete: destroy, processing } = useForm();
+    const name = fullName(participant);
+
+    const remove = () =>
+        destroy(
             route("secret-santas.participants.destroy", {
                 secretSanta: secretSanta.id,
                 participant: participant.id,
             }),
             {
                 preserveScroll: true,
-                onSuccess: () =>
-                    toast.success(`${fullName(participant)} a été retiré·e`),
+                onSuccess: () => {
+                    toast.success(`${name} a été retiré·e`);
+                    // The row is gone: land on the section title.
+                    document.getElementById(TITLE_ID)?.focus();
+                },
+                onError: () => toast.error("Oops, une erreur est survenue."),
             },
         );
 
+    return (
+        <RemovableRow
+            avatar={<ParticipantAvatar icon={participant.icon} />}
+            name={participant.isMe ? `${name} (toi)` : name}
+            details={
+                !secretSanta.isDrawn && STATUS_LABELS[participant.status]
+            }
+            canRemove={secretSanta.canManage && !participant.isMe}
+            onConfirm={remove}
+            processing={processing}
+        />
+    );
+}
+
+ParticipantRow.propTypes = {
+    secretSanta: PropTypes.shape({
+        id: PropTypes.number.isRequired,
+        isDrawn: PropTypes.bool.isRequired,
+        canManage: PropTypes.bool.isRequired,
+    }).isRequired,
+    participant: PropTypes.shape({
+        id: PropTypes.number.isRequired,
+        icon: PropTypes.string.isRequired,
+        status: PropTypes.string.isRequired,
+        isMe: PropTypes.bool.isRequired,
+    }).isRequired,
+};
+
+export default function ParticipantsPanel({
+    secretSanta,
+    participants,
+    invitableUsers,
+    inviteUrl,
+}) {
     const shareInvite = () =>
         shareText(
             `Rejoins le tirage « ${secretSanta.name} » sur MerryMate : ${inviteUrl}`,
@@ -109,41 +147,17 @@ export default function ParticipantsPanel({
     return (
         <section className={PANEL}>
             <SectionHeader
+                titleId={TITLE_ID}
                 title="Participant·e·s"
                 count={participants.length}
             />
             <ul className="divide-y divide-gray-100">
                 {participants.map((participant) => (
-                    <li
+                    <ParticipantRow
                         key={participant.id}
-                        className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3"
-                    >
-                        <InitialsAvatar
-                            name={participant.name}
-                            lastName={participant.last_name}
-                        />
-                        <span className="min-w-0 flex-1">
-                            <span className="block break-words text-gray-900">
-                                {fullName(participant)}
-                                {participant.isMe && " (toi)"}
-                            </span>
-                            {!secretSanta.isDrawn && (
-                                <span className="block text-sm text-gray-500">
-                                    {STATUS_LABELS[participant.status]}
-                                </span>
-                            )}
-                        </span>
-                        {secretSanta.canManage && !participant.isMe && (
-                            <button
-                                type="button"
-                                onClick={() => remove(participant)}
-                                aria-label={`Retirer ${fullName(participant)}`}
-                                className={ROW_ACTION}
-                            >
-                                Retirer
-                            </button>
-                        )}
-                    </li>
+                        secretSanta={secretSanta}
+                        participant={participant}
+                    />
                 ))}
             </ul>
 
@@ -187,6 +201,7 @@ ParticipantsPanel.propTypes = {
             id: PropTypes.number.isRequired,
             name: PropTypes.string.isRequired,
             last_name: PropTypes.string,
+            icon: PropTypes.string.isRequired,
             status: PropTypes.string.isRequired,
             isMe: PropTypes.bool.isRequired,
         }),

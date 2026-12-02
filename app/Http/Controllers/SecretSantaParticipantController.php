@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\NotifiesAfterResponse;
 use App\Models\SecretSanta;
 use App\Models\SecretSantaParticipant;
 use App\Models\User;
@@ -10,7 +11,6 @@ use App\Services\SecretSantaDrawer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -18,6 +18,8 @@ use Inertia\Response;
 
 class SecretSantaParticipantController extends Controller
 {
+    use NotifiesAfterResponse;
+
     /**
      * The organizer picks people among the owners of the lists they follow.
      */
@@ -39,7 +41,7 @@ class SecretSantaParticipantController extends Controller
             );
         }
         $secretSanta->load('organizer');
-        Notification::send(
+        $this->notifyAfterResponse(
             User::whereIn('id', $validated['user_ids'])->get(),
             new NotifySecretSantaInvitation($secretSanta),
         );
