@@ -373,6 +373,20 @@ class SecretSantaTest extends TestCase
         $this->assertSame(1, $secretSanta->exclusions()->count());
     }
 
+    public function test_a_two_way_exclusion_is_added_and_removed_as_a_pair(): void
+    {
+        [$secretSanta, [$organizer, $other]] = $this->createSecretSanta(2);
+        $url = "/secret-mate/{$secretSanta->id}/exclusions";
+
+        $this->actingAs($organizer->user)
+            ->post($url, ['giver_id' => $organizer->id, 'receiver_id' => $other->id, 'both_ways' => true]);
+        $this->assertTrue($secretSanta->exclusions()->where(['giver_id' => $other->id, 'receiver_id' => $organizer->id])->exists());
+
+        $exclusion = $secretSanta->exclusions()->where('giver_id', $organizer->id)->sole();
+        $this->actingAs($organizer->user)->delete("{$url}/{$exclusion->id}", ['both_ways' => true]);
+        $this->assertSame(0, $secretSanta->exclusions()->count());
+    }
+
     public function test_anyone_with_the_link_can_join_until_the_draw(): void
     {
         [$secretSanta] = $this->createSecretSanta(3);

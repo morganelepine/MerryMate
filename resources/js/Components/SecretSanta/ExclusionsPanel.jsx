@@ -2,6 +2,7 @@ import { useId } from "react";
 import PropTypes from "prop-types";
 import { router, useForm } from "@inertiajs/react";
 import PrimaryButton from "@/Components/Buttons/PrimaryButton";
+import Checkbox from "@/Components/Utils/Checkbox";
 import InputError from "@/Components/Utils/InputError";
 import InputLabel from "@/Components/Utils/InputLabel";
 import SectionHeader from "@/Components/Utils/SectionHeader";
@@ -12,7 +13,27 @@ import { fullName } from "@/Components/SecretSanta/secretSantaHelpers";
 
 const TITLE_ID = "exclusions-title";
 
-// One way only: "A ne tire pas B" still lets B draw A.
+// An exclusion and its reverse make one two-way row, listed once.
+const toRows = (exclusions) => {
+    const key = (giver, receiver) => `${giver}-${receiver}`;
+    const byPair = new Map(
+        exclusions.map((exclusion) => [
+            key(exclusion.giver_id, exclusion.receiver_id),
+            exclusion,
+        ]),
+    );
+
+    return exclusions.flatMap((exclusion) => {
+        const reverse = byPair.get(
+            key(exclusion.receiver_id, exclusion.giver_id),
+        );
+        if (reverse && reverse.id < exclusion.id) {
+            return [];
+        }
+        return [{ exclusion, bothWays: Boolean(reverse) }];
+    });
+};
+
 export default function ExclusionsPanel({
     secretSanta,
     participants,
@@ -22,6 +43,7 @@ export default function ExclusionsPanel({
     const { data, setData, post, processing, errors, reset } = useForm({
         giver_id: "",
         receiver_id: "",
+        both_ways: true,
     });
     const nameById = Object.fromEntries(
         participants.map((participant) => [
@@ -38,13 +60,14 @@ export default function ExclusionsPanel({
         });
     };
 
-    const remove = (exclusion) =>
+    const remove = ({ exclusion, bothWays }) =>
         router.delete(
             route("secret-santas.exclusions.destroy", {
                 secretSanta: secretSanta.id,
                 exclusion: exclusion.id,
             }),
             {
+                data: { both_ways: bothWays },
                 preserveScroll: true,
                 // The row is gone: land on the section title.
                 onSuccess: () => document.getElementById(TITLE_ID)?.focus(),
@@ -88,14 +111,19 @@ export default function ExclusionsPanel({
                 count={exclusions.length}
             />
             <p className="mt-3 text-sm text-gray-500">
-                Pour éviter, par exemple, qu&apos;une personne tire son
-                conjoint. Une exclusion ne vaut que dans un sens.
+                Pour éviter, par exemple, qu&apos;une personne tire son·sa
+                conjoint·e.
             </p>
 
             {exclusions.length > 0 && (
                 <ul className="mt-3 divide-y divide-gray-100">
-                    {exclusions.map((exclusion) => {
-                        const label = `${nameById[exclusion.giver_id]} ne tire pas ${nameById[exclusion.receiver_id]}`;
+                    {toRows(exclusions).map((row) => {
+                        const { exclusion } = row;
+                        const giver = nameById[exclusion.giver_id];
+                        const receiver = nameById[exclusion.receiver_id];
+                        const label = row.bothWays
+                            ? `${giver} et ${receiver} ne se tirent pas`
+                            : `${giver} ne tire pas ${receiver}`;
 
                         return (
                             <li
@@ -107,7 +135,7 @@ export default function ExclusionsPanel({
                                 </span>
                                 <button
                                     type="button"
-                                    onClick={() => remove(exclusion)}
+                                    onClick={() => remove(row)}
                                     aria-label={`Supprimer l'exclusion : ${label}`}
                                     className={ROW_ACTION}
                                 >
@@ -119,20 +147,29 @@ export default function ExclusionsPanel({
                 </ul>
             )}
 
-            <form
-                onSubmit={submit}
-                className="mt-4 flex flex-col gap-3 sm:flex-row"
-            >
-                {select("giver_id", "Cette personne")}
-                {select("receiver_id", "ne doit pas tirer")}
-                <PrimaryButton
-                    size="small"
-                    type="submit"
-                    disabled={processing}
-                    className="sm:mb-1"
-                >
-                    Ajouter
-                </PrimaryButton>
+            <form onSubmit={submit} className="mt-4 space-y-3">
+                <div className="flex flex-col gap-3 sm:flex-row">
+                    {select("giver_id", "Cette personne")}
+                    {select("receiver_id", "ne doit pas tirer")}
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <label className="flex items-center text-sm text-gray-700">
+                        <Checkbox
+                            checked={data.both_ways}
+                            onChange={(e) =>
+                                setData("both_ways", e.target.checked)
+                            }
+                        />
+                        Et inversement
+                    </label>
+                    <PrimaryButton
+                        size="small"
+                        type="submit"
+                        disabled={processing}
+                    >
+                        Ajouter
+                    </PrimaryButton>
+                </div>
             </form>
         </section>
     );

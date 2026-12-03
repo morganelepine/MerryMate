@@ -20,19 +20,38 @@ class SecretSantaExclusionController extends Controller
         $validated = $request->validate([
             'giver_id' => ['required', 'integer', $participant],
             'receiver_id' => ['required', 'integer', 'different:giver_id', $participant],
+            'both_ways' => 'boolean',
         ], [
             'receiver_id.different' => 'Choisis deux personnes différentes.',
         ]);
 
-        $secretSanta->exclusions()->firstOrCreate($validated);
+        $secretSanta->exclusions()->firstOrCreate([
+            'giver_id' => $validated['giver_id'],
+            'receiver_id' => $validated['receiver_id'],
+        ]);
+        if ($request->boolean('both_ways')) {
+            $secretSanta->exclusions()->firstOrCreate([
+                'giver_id' => $validated['receiver_id'],
+                'receiver_id' => $validated['giver_id'],
+            ]);
+        }
 
         return back();
     }
 
-    public function destroy(SecretSanta $secretSanta, SecretSantaExclusion $exclusion): RedirectResponse
+    /**
+     * A two-way exclusion is shown as one row: both_ways removes its reverse too.
+     */
+    public function destroy(Request $request, SecretSanta $secretSanta, SecretSantaExclusion $exclusion): RedirectResponse
     {
         $this->authorize('manage', $secretSanta);
 
+        if ($request->boolean('both_ways')) {
+            $secretSanta->exclusions()
+                ->where('giver_id', $exclusion->receiver_id)
+                ->where('receiver_id', $exclusion->giver_id)
+                ->delete();
+        }
         $exclusion->delete();
 
         return back();

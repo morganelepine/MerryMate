@@ -23,7 +23,7 @@ class SecretSantaController extends Controller
     private const DRAW_ERRORS = [
         'already_drawn' => 'Le tirage a déjà eu lieu.',
         'participant_count' => 'Il faut entre '.SecretSantaDrawer::MIN_PARTICIPANTS.' et '.SecretSantaDrawer::MAX_PARTICIPANTS.' participant·e·s.',
-        'impossible' => 'Les exclusions rendent le tirage impossible : retire-en quelques-unes.',
+        'impossible' => 'Les exclusions rendent le tirage impossible : retires-en quelques-unes.',
     ];
 
     public function index(): Response
