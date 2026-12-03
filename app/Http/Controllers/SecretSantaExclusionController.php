@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\SecretSanta;
 use App\Models\SecretSantaExclusion;
-use App\Models\SecretSantaParticipant;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -16,8 +15,7 @@ class SecretSantaExclusionController extends Controller
         $this->authorize('manage', $secretSanta);
 
         $participant = Rule::exists('secret_santa_participants', 'id')
-            ->where('secret_santa_id', $secretSanta->id)
-            ->whereNot('status', SecretSantaParticipant::STATUS_DECLINED);
+            ->where('secret_santa_id', $secretSanta->id);
 
         $validated = $request->validate([
             'giver_id' => ['required', 'integer', $participant],

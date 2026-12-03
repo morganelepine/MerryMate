@@ -6,19 +6,12 @@ import Modal from "@/Components/Utils/Modal";
 import CardArrow from "@/Components/GiftList/CardArrow";
 import SecretSantaForm from "@/Components/SecretSanta/SecretSantaForm";
 import { LIST_CARD, LIST_CARD_HOVER } from "@/Components/GiftList/listCard";
-import { formatDetails } from "@/Components/SecretSanta/secretSantaHelpers";
+import {
+    detailLines,
+    formatParticipantCount,
+} from "@/Components/SecretSanta/secretSantaHelpers";
 import { PAGE_BODY } from "@/Layouts/Partials/pageContainer";
 import useDisclosure from "@/hooks/useDisclosure";
-
-const stateLabel = (secretSanta) => {
-    if (secretSanta.status === "invited") {
-        return `Invitation de ${secretSanta.organizer} en attente de ta réponse`;
-    }
-    if (secretSanta.isDrawn) {
-        return "Tirage fait : découvre qui tu as tiré";
-    }
-    return `${secretSanta.acceptedCount} participant·e${secretSanta.acceptedCount > 1 ? "·s" : ""} ~ en attente du tirage`;
-};
 
 export default function Index({ auth, secretSantas }) {
     const create = useDisclosure();
@@ -55,7 +48,12 @@ export default function Index({ auth, secretSantas }) {
                 {secretSantas.length > 0 ? (
                     <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         {secretSantas.map((secretSanta) => {
-                            const details = formatDetails(secretSanta);
+                            const lines = [
+                                ...detailLines(secretSanta),
+                                formatParticipantCount(
+                                    secretSanta.participantCount,
+                                ),
+                            ];
 
                             return (
                                 <li key={secretSanta.id}>
@@ -70,15 +68,20 @@ export default function Index({ auth, secretSantas }) {
                                             <span className="block font-semibold text-gray-900 break-words">
                                                 {secretSanta.name}
                                             </span>
-                                            {details && (
-                                                <span className="block text-sm text-gray-500">
-                                                    {details}
+                                            {lines.map((line) => (
+                                                <span
+                                                    key={line}
+                                                    className="block text-sm text-gray-500"
+                                                >
+                                                    {line}
                                                 </span>
-                                            )}
+                                            ))}
                                             <span
-                                                className={`block mt-0.5 text-sm ${secretSanta.status === "invited" || secretSanta.isDrawn ? "text-orange-700" : "text-gray-500"}`}
+                                                className={`block mt-0.5 text-sm ${secretSanta.isDrawn ? "text-orange-700" : "text-gray-500"}`}
                                             >
-                                                {stateLabel(secretSanta)}
+                                                {secretSanta.isDrawn
+                                                    ? "Tirage fait : découvre qui tu as tiré"
+                                                    : "En attente du tirage"}
                                             </span>
                                         </span>
                                         <CardArrow />
@@ -103,7 +106,7 @@ export default function Index({ auth, secretSantas }) {
                         Organiser un tirage
                     </Modal.Title>
                     <p className="mt-1 text-sm text-gray-500">
-                        Tu pourras ensuite inviter les participant·e·s.
+                        Tu pourras ensuite ajouter les participant·e·s.
                     </p>
                     <SecretSantaForm onClose={create.close} />
                 </div>
@@ -118,10 +121,8 @@ Index.propTypes = {
         PropTypes.shape({
             id: PropTypes.number.isRequired,
             name: PropTypes.string.isRequired,
-            organizer: PropTypes.string.isRequired,
-            status: PropTypes.string.isRequired,
             isDrawn: PropTypes.bool.isRequired,
-            acceptedCount: PropTypes.number.isRequired,
+            participantCount: PropTypes.number.isRequired,
         }),
     ).isRequired,
 };

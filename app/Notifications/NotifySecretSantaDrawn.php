@@ -29,6 +29,7 @@ class NotifySecretSantaDrawn extends Notification
             ->subject("Le tirage « {$this->secretSanta->name} » a eu lieu")
             ->greeting("Bonjour {$notifiable->name},")
             ->line("Le tirage au sort « {$this->secretSanta->name} » vient d'avoir lieu. Découvre à qui tu vas offrir un cadeau… et garde le secret !")
+            ->line('Pense aussi à choisir les listes que verra la personne qui t\'a tiré·e.')
             ->action('Découvrir qui j\'ai tiré', route('secret-santas.show', $this->secretSanta))
             ->salutation('À bientôt sur MerryMate !');
     }

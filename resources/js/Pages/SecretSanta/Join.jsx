@@ -4,19 +4,13 @@ import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
 import PrimaryButton from "@/Components/Buttons/PrimaryButton";
 import ListPicker from "@/Components/SecretSanta/ListPicker";
 import { PANEL } from "@/Components/Utils/surfaces";
-import { formatDetails } from "@/Components/SecretSanta/secretSantaHelpers";
+import { subtitleOf } from "@/Components/SecretSanta/secretSantaHelpers";
 import { PAGE_BODY } from "@/Layouts/Partials/pageContainer";
 
 export default function Join({ auth, secretSanta, code, myLists }) {
     const { data, setData, post, processing, errors } = useForm({
         list_ids: [],
     });
-    const subtitle = [
-        `Organisé par ${secretSanta.organizer}`,
-        formatDetails(secretSanta),
-    ]
-        .filter(Boolean)
-        .join(" ~ ");
 
     const submit = (e) => {
         e.preventDefault();
@@ -27,7 +21,7 @@ export default function Join({ auth, secretSanta, code, myLists }) {
         <AuthenticatedLayout
             user={auth.user}
             title={secretSanta.name}
-            subtitle={subtitle}
+            subtitle={subtitleOf(secretSanta)}
         >
             <Head title={`SecretMate ~ ${secretSanta.name}`} />
 

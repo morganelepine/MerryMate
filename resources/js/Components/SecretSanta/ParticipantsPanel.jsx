@@ -10,12 +10,9 @@ import ParticipantAvatar from "@/Components/SecretSanta/ParticipantAvatar";
 import SectionHeader from "@/Components/Utils/SectionHeader";
 import { PANEL } from "@/Components/Utils/surfaces";
 import { shareText } from "@/Components/GiftList/shareList";
-import {
-    STATUS_LABELS,
-    fullName,
-} from "@/Components/SecretSanta/secretSantaHelpers";
+import { fullName } from "@/Components/SecretSanta/secretSantaHelpers";
 
-function InviteForm({ secretSanta, invitableUsers }) {
+function AddParticipantsForm({ secretSanta, invitableUsers }) {
     const { data, setData, post, processing, errors, reset } = useForm({
         user_ids: [],
     });
@@ -34,7 +31,7 @@ function InviteForm({ secretSanta, invitableUsers }) {
             preserveScroll: true,
             onSuccess: () => {
                 reset();
-                toast.success("Invitations envoyées");
+                toast.success("Participant·e·s ajouté·e·s");
             },
         });
     };
@@ -43,7 +40,7 @@ function InviteForm({ secretSanta, invitableUsers }) {
         <form onSubmit={submit}>
             <fieldset>
                 <legend className="text-sm font-medium text-gray-800">
-                    Inviter des proches dont tu suis une liste
+                    Ajouter des proches dont tu suis une liste
                 </legend>
                 <ul className="mt-2 grid gap-2 sm:grid-cols-2">
                     {invitableUsers.map((user) => (
@@ -69,13 +66,13 @@ function InviteForm({ secretSanta, invitableUsers }) {
                 disabled={processing || data.user_ids.length === 0}
                 className="mt-3"
             >
-                Inviter
+                Ajouter
             </PrimaryButton>
         </form>
     );
 }
 
-InviteForm.propTypes = {
+AddParticipantsForm.propTypes = {
     secretSanta: PropTypes.shape({ id: PropTypes.number.isRequired })
         .isRequired,
     invitableUsers: PropTypes.array.isRequired,
@@ -108,9 +105,6 @@ function ParticipantRow({ secretSanta, participant }) {
         <RemovableRow
             avatar={<ParticipantAvatar icon={participant.icon} />}
             name={participant.isMe ? `${name} (toi)` : name}
-            details={
-                !secretSanta.isDrawn && STATUS_LABELS[participant.status]
-            }
             canRemove={secretSanta.canManage && !participant.isMe}
             onConfirm={remove}
             processing={processing}
@@ -121,13 +115,11 @@ function ParticipantRow({ secretSanta, participant }) {
 ParticipantRow.propTypes = {
     secretSanta: PropTypes.shape({
         id: PropTypes.number.isRequired,
-        isDrawn: PropTypes.bool.isRequired,
         canManage: PropTypes.bool.isRequired,
     }).isRequired,
     participant: PropTypes.shape({
         id: PropTypes.number.isRequired,
         icon: PropTypes.string.isRequired,
-        status: PropTypes.string.isRequired,
         isMe: PropTypes.bool.isRequired,
     }).isRequired,
 };
@@ -164,7 +156,7 @@ export default function ParticipantsPanel({
             {secretSanta.canManage && (
                 <div className="mt-4 space-y-5 border-t border-gray-200 pt-4">
                     {invitableUsers.length > 0 && (
-                        <InviteForm
+                        <AddParticipantsForm
                             secretSanta={secretSanta}
                             invitableUsers={invitableUsers}
                         />
@@ -193,7 +185,6 @@ ParticipantsPanel.propTypes = {
     secretSanta: PropTypes.shape({
         id: PropTypes.number.isRequired,
         name: PropTypes.string.isRequired,
-        isDrawn: PropTypes.bool.isRequired,
         canManage: PropTypes.bool.isRequired,
     }).isRequired,
     participants: PropTypes.arrayOf(
@@ -202,7 +193,6 @@ ParticipantsPanel.propTypes = {
             name: PropTypes.string.isRequired,
             last_name: PropTypes.string,
             icon: PropTypes.string.isRequired,
-            status: PropTypes.string.isRequired,
             isMe: PropTypes.bool.isRequired,
         }),
     ).isRequired,

@@ -6,7 +6,7 @@ import ExclusionsPanel from "@/Components/SecretSanta/ExclusionsPanel";
 import ParticipantsPanel from "@/Components/SecretSanta/ParticipantsPanel";
 import ParticipationPanel from "@/Components/SecretSanta/ParticipationPanel";
 import ReceiverPanel from "@/Components/SecretSanta/ReceiverPanel";
-import { formatDetails } from "@/Components/SecretSanta/secretSantaHelpers";
+import { subtitleOf } from "@/Components/SecretSanta/secretSantaHelpers";
 import { PAGE_BODY } from "@/Layouts/Partials/pageContainer";
 
 export default function Show({
@@ -21,20 +21,11 @@ export default function Show({
     inviteUrl,
     minParticipants,
 }) {
-    const details = formatDetails(secretSanta);
-    const subtitle = [`Organisé par ${secretSanta.organizer}`, details]
-        .filter(Boolean)
-        .join(" ~ ");
-    // Only the accepted participants can take part in exclusions and the draw.
-    const accepted = participants.filter(
-        (participant) => participant.status === "accepted",
-    );
-
     return (
         <AuthenticatedLayout
             user={auth.user}
             title={secretSanta.name}
-            subtitle={subtitle}
+            subtitle={subtitleOf(secretSanta)}
         >
             <Head title={`SecretMate ~ ${secretSanta.name}`} />
 
@@ -60,12 +51,12 @@ export default function Show({
                     <>
                         <ExclusionsPanel
                             secretSanta={secretSanta}
-                            participants={accepted}
+                            participants={participants}
                             exclusions={exclusions}
                         />
                         <DrawPanel
                             secretSanta={secretSanta}
-                            participants={participants}
+                            participantCount={participants.length}
                             minParticipants={minParticipants}
                         />
                     </>

@@ -2,11 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\Concerns\NotifiesAfterResponse;
 use App\Models\SecretSanta;
 use App\Models\SecretSantaParticipant;
-use App\Models\User;
-use App\Notifications\NotifySecretSantaInvitation;
 use App\Services\SecretSantaDrawer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,10 +15,9 @@ use Inertia\Response;
 
 class SecretSantaParticipantController extends Controller
 {
-    use NotifiesAfterResponse;
-
     /**
-     * The organizer picks people among the owners of the lists they follow.
+     * The organizer adds people among the owners of the lists they follow:
+     * they take part right away, sharing no list until they pick some.
      */
     public function store(Request $request, SecretSanta $secretSanta): RedirectResponse
     {
@@ -34,17 +30,8 @@ class SecretSantaParticipantController extends Controller
         $this->ensureRoomFor($secretSanta, count($validated['user_ids']), 'user_ids');
 
         foreach ($validated['user_ids'] as $userId) {
-            // Someone who declined earlier can be invited again.
-            $secretSanta->participants()->updateOrCreate(
-                ['user_id' => $userId],
-                ['status' => SecretSantaParticipant::STATUS_INVITED],
-            );
+            $secretSanta->participants()->create(['user_id' => $userId]);
         }
-        $secretSanta->load('organizer');
-        $this->notifyAfterResponse(
-            User::whereIn('id', $validated['user_ids'])->get(),
-            new NotifySecretSantaInvitation($secretSanta),
-        );
 
         return back();
     }
@@ -60,39 +47,11 @@ class SecretSantaParticipantController extends Controller
     }
 
     /**
-     * Accept (sharing some lists with whoever draws you) or decline an invitation.
-     */
-    public function respond(Request $request, SecretSanta $secretSanta): RedirectResponse
-    {
-        abort_if($secretSanta->isDrawn(), 403);
-        $participant = $this->participantOf($secretSanta);
-        abort_if($participant->user_id === $secretSanta->organizer_id, 403);
-
-        $accepted = $request->validate(['accept' => 'required|boolean'])['accept'];
-
-        if (! $accepted) {
-            $participant->update(['status' => SecretSantaParticipant::STATUS_DECLINED]);
-            $participant->lists()->detach();
-
-            return redirect()->route('secret-santas.index');
-        }
-
-        $listIds = $this->validatedListIds($request);
-        $participant->update(['status' => SecretSantaParticipant::STATUS_ACCEPTED]);
-        $participant->lists()->sync($listIds);
-
-        return back();
-    }
-
-    /**
      * Shared lists can change at any time, even after the draw.
      */
     public function updateLists(Request $request, SecretSanta $secretSanta): RedirectResponse
     {
-        $participant = $this->participantOf($secretSanta);
-        abort_unless($participant->status === SecretSantaParticipant::STATUS_ACCEPTED, 403);
-
-        $participant->lists()->sync($this->validatedListIds($request));
+        $this->participantOf($secretSanta)->lists()->sync($this->validatedListIds($request));
 
         return back();
     }
@@ -124,15 +83,11 @@ class SecretSantaParticipantController extends Controller
         abort_if($secretSanta->isDrawn(), 403);
 
         $listIds = $this->validatedListIds($request);
-        $isNew = ! $secretSanta->participants()->where('user_id', Auth::id())->exists();
-        if ($isNew) {
+        $participant = $secretSanta->participants()->where('user_id', Auth::id())->first();
+        if (! $participant) {
             $this->ensureRoomFor($secretSanta, 1, 'list_ids');
+            $participant = $secretSanta->participants()->create(['user_id' => Auth::id()]);
         }
-
-        $participant = $secretSanta->participants()->updateOrCreate(
-            ['user_id' => Auth::id()],
-            ['status' => SecretSantaParticipant::STATUS_ACCEPTED],
-        );
         $participant->lists()->sync($listIds);
 
         return redirect()->route('secret-santas.show', $secretSanta);
@@ -162,13 +117,9 @@ class SecretSantaParticipantController extends Controller
 
     private function ensureRoomFor(SecretSanta $secretSanta, int $newcomers, string $field): void
     {
-        $count = $secretSanta->participants()
-            ->where('status', '!=', SecretSantaParticipant::STATUS_DECLINED)
-            ->count();
-
-        if ($count + $newcomers > SecretSantaDrawer::MAX_PARTICIPANTS) {
+        if ($secretSanta->participants()->count() + $newcomers > SecretSantaDrawer::MAX_PARTICIPANTS) {
             throw ValidationException::withMessages([
-                $field => 'Un tirage est limité à '.SecretSantaDrawer::MAX_PARTICIPANTS.' participants.',
+                $field => 'Un tirage est limité à '.SecretSantaDrawer::MAX_PARTICIPANTS.' participant·e·s.',
             ]);
         }
     }

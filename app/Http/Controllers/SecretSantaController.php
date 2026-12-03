@@ -21,26 +21,21 @@ class SecretSantaController extends Controller
 
     private const DRAW_ERRORS = [
         'already_drawn' => 'Le tirage a déjà eu lieu.',
-        'participant_count' => 'Il faut entre '.SecretSantaDrawer::MIN_PARTICIPANTS.' et '.SecretSantaDrawer::MAX_PARTICIPANTS.' participants ayant accepté.',
+        'participant_count' => 'Il faut entre '.SecretSantaDrawer::MIN_PARTICIPANTS.' et '.SecretSantaDrawer::MAX_PARTICIPANTS.' participant·e·s.',
         'impossible' => 'Les exclusions rendent le tirage impossible : retire-en quelques-unes.',
     ];
 
     public function index(): Response
     {
         $participations = SecretSantaParticipant::where('user_id', Auth::id())
-            ->where('status', '!=', SecretSantaParticipant::STATUS_DECLINED)
-            ->with(['secretSanta' => fn ($query) => $query
-                ->with('organizer:id,name')
-                ->withCount(['participants as accepted_count' => fn ($q) => $q->accepted()]),
-            ])
+            ->with(['secretSanta' => fn ($query) => $query->withCount('participants')])
             ->latest()
             ->get();
 
         return Inertia::render('SecretSanta/Index', [
             'secretSantas' => $participations->map(fn (SecretSantaParticipant $participation) => [
                 ...$this->summary($participation->secretSanta),
-                'status' => $participation->status,
-                'acceptedCount' => $participation->secretSanta->accepted_count,
+                'participantCount' => $participation->secretSanta->participants_count,
             ]),
         ]);
     }
@@ -51,10 +46,7 @@ class SecretSantaController extends Controller
             ...$this->validated($request),
             'organizer_id' => Auth::id(),
         ]);
-        $secretSanta->participants()->create([
-            'user_id' => Auth::id(),
-            'status' => SecretSantaParticipant::STATUS_ACCEPTED,
-        ]);
+        $secretSanta->participants()->create(['user_id' => Auth::id()]);
 
         return redirect()->route('secret-santas.show', $secretSanta);
     }
@@ -64,20 +56,17 @@ class SecretSantaController extends Controller
         $this->authorize('view', $secretSanta);
 
         $user = Auth::user();
-        $me = $secretSanta->participants()->where('user_id', $user->id)->with('lists:id')->first();
         $canManage = $user->can('manage', $secretSanta);
+        $all = $secretSanta->participants()->with('user:id,name,last_name')->get();
+        $me = $all->firstWhere('user_id', $user->id)?->load('lists:id');
 
-        $participants = $secretSanta->participants()
-            ->where('status', '!=', SecretSantaParticipant::STATUS_DECLINED)
-            ->with('user:id,name,last_name')
-            ->get()
+        $participants = $all
             ->sortBy(fn ($participant) => mb_strtolower($participant->user->name))
             ->values()
             ->map(fn (SecretSantaParticipant $participant) => [
                 'id' => $participant->id,
                 'name' => $participant->user->name,
                 'last_name' => $participant->user->last_name,
-                'status' => $participant->status,
                 'icon' => $participant->icon,
                 'isMe' => $participant->user_id === $user->id,
             ]);
@@ -85,13 +74,11 @@ class SecretSantaController extends Controller
         return Inertia::render('SecretSanta/Show', [
             'secretSanta' => [
                 ...$this->summary($secretSanta),
+                'organizer' => $secretSanta->organizer->name,
                 'canManage' => $canManage,
             ],
             'participants' => $participants,
-            'me' => $me ? [
-                'status' => $me->status,
-                'listIds' => $me->lists->pluck('id'),
-            ] : null,
+            'me' => $me ? ['listIds' => $me->lists->pluck('id')] : null,
             'myLists' => $user->gift_lists()->where('isPrivate', false)->orderBy('name')->get(['id', 'name']),
             'receiver' => $me ? $this->receiverOf($me) : null,
             // Organizer tools: none of them reveal who drew whom.
@@ -121,7 +108,7 @@ class SecretSantaController extends Controller
             return back()->withErrors(['draw' => self::DRAW_ERRORS[$exception->getMessage()]]);
         }
 
-        $participants = $secretSanta->participants()->accepted()->with('user')->get()->pluck('user');
+        $participants = $secretSanta->participants()->with('user')->get()->pluck('user');
         $this->notifyAfterResponse($participants, new NotifySecretSantaDrawn($secretSanta));
 
         return back();
@@ -154,7 +141,6 @@ class SecretSantaController extends Controller
             'budget' => $secretSanta->budget,
             'exchangeDate' => $secretSanta->exchange_date?->toDateString(),
             'isDrawn' => $secretSanta->isDrawn(),
-            'organizer' => $secretSanta->organizer->name,
             'isOrganizer' => $secretSanta->organizer_id === Auth::id(),
         ];
     }

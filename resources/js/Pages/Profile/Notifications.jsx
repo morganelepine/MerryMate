@@ -64,7 +64,7 @@ export default function Notifications({ auth }) {
                                     />
                                 );
                             } else if (
-                                notification.type.startsWith("secret-santa-")
+                                notification.type === "secret-santa-drawn"
                             ) {
                                 return (
                                     <SecretSantaNotification

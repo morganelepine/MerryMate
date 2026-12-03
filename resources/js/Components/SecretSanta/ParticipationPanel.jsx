@@ -2,30 +2,17 @@ import PropTypes from "prop-types";
 import { useForm } from "@inertiajs/react";
 import { toast } from "sonner";
 import PrimaryButton from "@/Components/Buttons/PrimaryButton";
-import OutlineButton from "@/Components/Buttons/OutlineButton";
 import ListPicker from "@/Components/SecretSanta/ListPicker";
 import { PANEL } from "@/Components/Utils/surfaces";
 
-// An invitation to answer, or, once in, the lists I share with my Secret Santa.
+// The lists I share with my Secret Santa: none until I pick some.
 export default function ParticipationPanel({ secretSanta, me, myLists }) {
-    const isInvited = me.status === "invited";
-    const { data, setData, post, put, transform, processing, errors } = useForm(
-        { list_ids: me.listIds },
-    );
-
-    const respond = (accept) => {
-        transform((form) => ({ ...form, accept }));
-        post(route("secret-santas.respond", secretSanta.id), {
-            preserveScroll: true,
-        });
-    };
+    const { data, setData, put, processing, errors } = useForm({
+        list_ids: me.listIds,
+    });
 
     const submit = (e) => {
         e.preventDefault();
-        if (isInvited) {
-            respond(true);
-            return;
-        }
         put(route("secret-santas.lists.update", secretSanta.id), {
             preserveScroll: true,
             onSuccess: () => toast.success("Listes enregistrées"),
@@ -38,12 +25,10 @@ export default function ParticipationPanel({ secretSanta, me, myLists }) {
                 id="participation-title"
                 className="font-yeseva text-xl text-gray-900"
             >
-                {isInvited ? "Ton invitation" : "Mes listes partagées"}
+                Mes listes partagées
             </h2>
             <p className="mt-1 text-sm text-gray-500">
-                {isInvited
-                    ? `${secretSanta.organizer} t'invite à ce tirage.`
-                    : "Tu pourras les changer à tout moment, même après le tirage."}
+                Tu pourras les changer à tout moment, même après le tirage.
             </p>
             <form onSubmit={submit} className="mt-4">
                 <ListPicker
@@ -52,24 +37,14 @@ export default function ParticipationPanel({ secretSanta, me, myLists }) {
                     onChange={(ids) => setData("list_ids", ids)}
                     error={errors.list_ids ?? errors["list_ids.0"]}
                 />
-                <div className="mt-4 flex flex-wrap items-center gap-2">
-                    <PrimaryButton
-                        size="small"
-                        type="submit"
-                        disabled={processing}
-                    >
-                        {isInvited ? "Participer" : "Enregistrer"}
-                    </PrimaryButton>
-                    {isInvited && (
-                        <OutlineButton
-                            size="small"
-                            onClick={() => respond(false)}
-                            disabled={processing}
-                        >
-                            Refuser
-                        </OutlineButton>
-                    )}
-                </div>
+                <PrimaryButton
+                    size="small"
+                    type="submit"
+                    disabled={processing}
+                    className="mt-4"
+                >
+                    Enregistrer
+                </PrimaryButton>
             </form>
         </section>
     );
@@ -78,10 +53,8 @@ export default function ParticipationPanel({ secretSanta, me, myLists }) {
 ParticipationPanel.propTypes = {
     secretSanta: PropTypes.shape({
         id: PropTypes.number.isRequired,
-        organizer: PropTypes.string.isRequired,
     }).isRequired,
     me: PropTypes.shape({
-        status: PropTypes.string.isRequired,
         listIds: PropTypes.arrayOf(PropTypes.number).isRequired,
     }).isRequired,
     myLists: PropTypes.array.isRequired,

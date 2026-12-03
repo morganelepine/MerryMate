@@ -55,18 +55,14 @@ class SecretSanta extends Model
     }
 
     /**
-     * People the organizer can pick directly: owners of the shared lists they follow, not already in.
+     * People the organizer can add directly: owners of the shared lists they follow, not already in.
      * Anyone else joins through the invite link.
      */
     public function invitableUsers(): Collection
     {
         $ownerIds = $this->organizer->followedLists()->where('isPrivate', false)->pluck('gift_lists.user_id');
-        $participantIds = $this->participants()
-            ->where('status', '!=', SecretSantaParticipant::STATUS_DECLINED)
-            ->pluck('user_id');
-
         return User::whereIn('id', $ownerIds)
-            ->whereNotIn('id', $participantIds)
+            ->whereNotIn('id', $this->participants()->select('user_id'))
             ->orderBy('name')
             ->orderBy('last_name')
             ->get(['id', 'name', 'last_name']);

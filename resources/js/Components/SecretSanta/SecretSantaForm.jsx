@@ -52,7 +52,11 @@ export default function SecretSantaForm({ onClose }) {
                         htmlFor={`${id}-budget`}
                         value="Budget en € (facultatif)"
                     />
-                    <TextInput {...field("budget")} inputMode="decimal" />
+                    <TextInput
+                        {...field("budget")}
+                        inputMode="decimal"
+                        placeholder="15"
+                    />
                     <InputError
                         id={`${id}-budget-error`}
                         message={errors.budget}

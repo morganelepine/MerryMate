@@ -10,15 +10,12 @@ import { PANEL } from "@/Components/Utils/surfaces";
 
 export default function DrawPanel({
     secretSanta,
-    participants,
+    participantCount,
     minParticipants,
 }) {
     const [confirming, setConfirming] = useState(false);
     const { post, processing, errors } = useForm();
-    const acceptedCount = participants.filter(
-        (participant) => participant.status === "accepted",
-    ).length;
-    const pendingCount = participants.length - acceptedCount;
+    const tooFew = participantCount < minParticipants;
 
     const draw = () =>
         post(route("secret-santas.draw", secretSanta.id), {
@@ -44,22 +41,19 @@ export default function DrawPanel({
                 <PrimaryButton
                     size="medium"
                     onClick={() => setConfirming(true)}
-                    disabled={acceptedCount < minParticipants}
+                    disabled={tooFew}
                     aria-describedby={
-                        acceptedCount < minParticipants
-                            ? "draw-min-participants"
-                            : undefined
+                        tooFew ? "draw-min-participants" : undefined
                     }
                 >
                     Lancer le tirage
                 </PrimaryButton>
-                {acceptedCount < minParticipants && (
+                {tooFew && (
                     <p
                         id="draw-min-participants"
                         className="text-sm text-gray-600"
                     >
-                        Il faut au moins {minParticipants} participant·e·s ayant
-                        accepté.
+                        Il faut au moins {minParticipants} participant·e·s.
                     </p>
                 )}
                 <DeleteButton
@@ -77,15 +71,8 @@ export default function DrawPanel({
             >
                 <div className="p-6">
                     <Modal.Title as="h2" className="text-lg font-medium">
-                        Lancer le tirage entre {acceptedCount} participant·e·s ?
+                        Lancer le tirage entre {participantCount} participant·e·s ?
                     </Modal.Title>
-                    {pendingCount > 0 && (
-                        <p className="mt-2 text-sm text-gray-600">
-                            {pendingCount > 1
-                                ? `${pendingCount} invitations n'ont pas reçu de réponse : elles seront annulées.`
-                                : "Une invitation n'a pas reçu de réponse : elle sera annulée."}
-                        </p>
-                    )}
                     <div className="mt-4 flex items-center">
                         <PrimaryButton
                             size="small"
@@ -107,8 +94,6 @@ DrawPanel.propTypes = {
         id: PropTypes.number.isRequired,
         name: PropTypes.string.isRequired,
     }).isRequired,
-    participants: PropTypes.arrayOf(
-        PropTypes.shape({ status: PropTypes.string.isRequired }),
-    ).isRequired,
+    participantCount: PropTypes.number.isRequired,
     minParticipants: PropTypes.number.isRequired,
 };
