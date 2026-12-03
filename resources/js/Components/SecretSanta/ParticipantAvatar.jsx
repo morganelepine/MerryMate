@@ -11,7 +11,7 @@ export default function ParticipantAvatar({ icon, size = "md" }) {
     return (
         <span
             aria-hidden="true"
-            className={`${SIZES[size]} shrink-0 overflow-hidden rounded-full bg-orange-50 ring-1 ring-orange-200`}
+            className={`${SIZES[size]} block shrink-0 overflow-hidden rounded-full bg-orange-50 ring-1 ring-orange-200`}
         >
             <img
                 src={`/images/secret-mate/${icon}.svg`}

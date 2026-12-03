@@ -14,7 +14,10 @@ class SecretSantaParticipant extends Model
         'user_id',
     ];
 
-    // Who drew whom must never reach the organizer or other participants by accident.
+    protected $casts = [
+        'revealed_at' => 'datetime',
+    ];
+
     protected $hidden = [
         'receiver_id',
     ];

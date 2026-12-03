@@ -1,13 +1,59 @@
+import { useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
-import { Link } from "@inertiajs/react";
+import { Link, router } from "@inertiajs/react";
+import Confetti from "@/Components/SecretSanta/Confetti";
+import RevealSlot from "@/Components/SecretSanta/RevealSlot";
 import CardArrow from "@/Components/GiftList/CardArrow";
 import ParticipantAvatar from "@/Components/SecretSanta/ParticipantAvatar";
 import { LIST_CARD, LIST_CARD_HOVER } from "@/Components/GiftList/listCard";
 import { PANEL } from "@/Components/Utils/surfaces";
 import { fullName } from "@/Components/SecretSanta/secretSantaHelpers";
 
-export default function ReceiverPanel({ receiver }) {
+export default function ReceiverPanel({ secretSanta, receiver, participants }) {
     const name = fullName(receiver);
+    const [revealed, setRevealed] = useState(receiver.revealed);
+    // Set only by the reveal animation, not on later visits.
+    const [justRevealed, setJustRevealed] = useState(false);
+    const nameRef = useRef(null);
+
+    useEffect(() => {
+        if (justRevealed) {
+            nameRef.current?.focus();
+        }
+    }, [justRevealed]);
+
+    const reveal = () => {
+        setRevealed(true);
+        setJustRevealed(true);
+        router.post(
+            route("secret-santas.reveal", secretSanta.id),
+            {},
+            { preserveScroll: true, preserveState: true },
+        );
+    };
+
+    if (!revealed) {
+        return (
+            <section
+                aria-labelledby="receiver-title"
+                className={`${PANEL} border-t-4 border-t-orange-500`}
+            >
+                <h2
+                    id="receiver-title"
+                    className="font-yeseva text-xl text-gray-900"
+                >
+                    Le tirage a eu lieu !
+                </h2>
+                <RevealSlot
+                    icon={receiver.icon}
+                    icons={participants
+                        .filter((participant) => !participant.isMe)
+                        .map((participant) => participant.icon)}
+                    onReveal={reveal}
+                />
+            </section>
+        );
+    }
 
     return (
         <section
@@ -20,8 +66,16 @@ export default function ReceiverPanel({ receiver }) {
             >
                 Tu as tiré…
             </h2>
-            <p className="mt-3 flex items-center gap-3 text-lg font-semibold text-gray-900">
-                <ParticipantAvatar icon={receiver.icon} size="lg" />
+            <p
+                ref={nameRef}
+                tabIndex={-1}
+                className={`mt-3 flex items-center gap-3 text-lg font-semibold text-gray-900 focus:outline-none ${justRevealed ? "animate-slide-up motion-reduce:animate-none" : ""}`}
+            >
+                {/* The confetti burst from the cat the machine landed on. */}
+                <span className="relative shrink-0">
+                    <ParticipantAvatar icon={receiver.icon} size="lg" />
+                    {justRevealed && <Confetti />}
+                </span>
                 {name}
             </p>
 
@@ -52,10 +106,20 @@ export default function ReceiverPanel({ receiver }) {
 }
 
 ReceiverPanel.propTypes = {
+    participants: PropTypes.arrayOf(
+        PropTypes.shape({
+            icon: PropTypes.string.isRequired,
+            isMe: PropTypes.bool.isRequired,
+        }),
+    ).isRequired,
+    secretSanta: PropTypes.shape({
+        id: PropTypes.number.isRequired,
+    }).isRequired,
     receiver: PropTypes.shape({
         name: PropTypes.string.isRequired,
         last_name: PropTypes.string,
         icon: PropTypes.string.isRequired,
+        revealed: PropTypes.bool.isRequired,
         lists: PropTypes.arrayOf(
             PropTypes.shape({
                 id: PropTypes.number.isRequired,

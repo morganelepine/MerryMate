@@ -30,7 +30,13 @@ export default function Show({
             <Head title={`SecretMate ~ ${secretSanta.name}`} />
 
             <div className={`${PAGE_BODY} space-y-6`}>
-                {receiver && <ReceiverPanel receiver={receiver} />}
+                {receiver && (
+                    <ReceiverPanel
+                        secretSanta={secretSanta}
+                        receiver={receiver}
+                        participants={participants}
+                    />
+                )}
 
                 {me && (
                     <ParticipationPanel
@@ -69,6 +75,7 @@ export default function Show({
 Show.propTypes = {
     auth: PropTypes.object.isRequired,
     secretSanta: PropTypes.shape({
+        id: PropTypes.number.isRequired,
         name: PropTypes.string.isRequired,
         organizer: PropTypes.string.isRequired,
         canManage: PropTypes.bool.isRequired,

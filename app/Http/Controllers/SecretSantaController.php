@@ -141,6 +141,7 @@ class SecretSantaController extends Controller
             'last_name' => $receiver->user->last_name,
             'icon' => $receiver->icon,
             'lists' => $lists,
+            'revealed' => $me->revealed_at !== null,
         ];
     }
 

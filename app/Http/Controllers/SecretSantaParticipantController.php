@@ -56,6 +56,17 @@ class SecretSantaParticipantController extends Controller
         return back();
     }
 
+    public function reveal(SecretSanta $secretSanta): RedirectResponse
+    {
+        $participant = $this->participantOf($secretSanta);
+        abort_unless($secretSanta->isDrawn(), 403);
+
+        $participant->revealed_at ??= now();
+        $participant->save();
+
+        return back();
+    }
+
     public function joinPage(string $code): Response|RedirectResponse
     {
         $secretSanta = SecretSanta::where('invite_code', $code)->with('organizer:id,name')->firstOrFail();

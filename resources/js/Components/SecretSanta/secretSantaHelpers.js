@@ -25,3 +25,7 @@ export const subtitleOf = (secretSanta) =>
 
 export const formatParticipantCount = (count) =>
     count > 1 ? `${count} participant·e·s` : `${count} participant·e`;
+
+// Reveals then skip their animation and happen on the first tap.
+export const prefersReducedMotion = () =>
+    globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;

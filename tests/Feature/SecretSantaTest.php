@@ -185,6 +185,26 @@ class SecretSantaTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->where('isSecretSanta', true));
     }
 
+    public function test_the_drawn_person_is_revealed_once(): void
+    {
+        [$secretSanta, [$participant]] = $this->createSecretSanta(3);
+
+        $this->actingAs($participant->user)->post("/secret-mate/{$secretSanta->id}/reveal")->assertForbidden();
+
+        (new SecretSantaDrawer)->draw($secretSanta);
+        $this->actingAs($participant->user)
+            ->get("/secret-mate/{$secretSanta->id}")
+            ->assertInertia(fn (Assert $page) => $page->where('receiver.revealed', false));
+
+        $this->actingAs($participant->user)->post("/secret-mate/{$secretSanta->id}/reveal")->assertRedirect();
+        $revealedAt = $participant->fresh()->revealed_at;
+        $this->assertNotNull($revealedAt);
+
+        $this->travel(1)->hours();
+        $this->actingAs($participant->user)->post("/secret-mate/{$secretSanta->id}/reveal");
+        $this->assertEquals($revealedAt, $participant->fresh()->revealed_at);
+    }
+
     public function test_a_private_list_stays_closed_even_when_shared(): void
     {
         [$secretSanta, [, , $receiver]] = $this->createSecretSanta(3);

@@ -116,6 +116,7 @@ Route::middleware('auth')->prefix('secret-mate')->name('secret-santas.')->scopeB
     Route::get('/{secretSanta}',            [SecretSantaController::class, 'show'])->name('show');
     Route::delete('/{secretSanta}',         [SecretSantaController::class, 'destroy'])->name('destroy');
     Route::post('/{secretSanta}/draw',      [SecretSantaController::class, 'draw'])->name('draw');
+    Route::post('/{secretSanta}/reveal',    [SecretSantaParticipantController::class, 'reveal'])->name('reveal');
     Route::put('/{secretSanta}/lists',      [SecretSantaParticipantController::class, 'updateLists'])->name('lists.update');
     Route::post('/{secretSanta}/participants',                [SecretSantaParticipantController::class, 'store'])->name('participants.store');
     Route::delete('/{secretSanta}/participants/{participant}', [SecretSantaParticipantController::class, 'destroy'])->name('participants.destroy');

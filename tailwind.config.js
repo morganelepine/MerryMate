@@ -20,9 +20,30 @@ export default {
                     from: { opacity: "0", transform: "translateY(1rem)" },
                     to: { opacity: "1", transform: "translateY(0)" },
                 },
+                nudge: {
+                    "0%, 100%": { transform: "scale(1)" },
+                    "50%": { transform: "scale(1.06)" },
+                },
+                // Each piece flies along its own --x/--y, spinning by --spin.
+                confetti: {
+                    from: { transform: "translate(0, 0) rotate(0)" },
+                    to: {
+                        transform:
+                            "translate(var(--x), var(--y)) rotate(var(--spin))",
+                    },
+                },
+                // Apart from the flight, so its own steady timing applies.
+                "confetti-fade": {
+                    "0%, 30%": { opacity: "1" },
+                    to: { opacity: "0" },
+                },
             },
             animation: {
                 "slide-up": "slide-up 0.25s ease-out both",
+                nudge: "nudge 2s ease-in-out infinite",
+                // Bursts out fast and slows down, while fading steadily.
+                confetti:
+                    "confetti 0.7s cubic-bezier(0.1, 0.8, 0.3, 1) forwards, confetti-fade 0.7s linear forwards",
             },
             fontSize: {
                 "2xs": "0.6rem",

@@ -77,7 +77,7 @@ export default function Index({ auth, secretSantas }) {
                                                 </span>
                                             ))}
                                             <span
-                                                className={`block mt-0.5 text-sm ${secretSanta.isDrawn ? "text-orange-700" : "text-gray-500"}`}
+                                                className={`block mt-0.5 text-sm ${secretSanta.isDrawn ? "text-orange-600" : "text-gray-600 font-bold"}`}
                                             >
                                                 {secretSanta.isDrawn
                                                     ? "Tirage fait : découvre qui tu as tiré"

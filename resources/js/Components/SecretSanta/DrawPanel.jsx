@@ -71,7 +71,8 @@ export default function DrawPanel({
             >
                 <div className="p-6">
                     <Modal.Title as="h2" className="text-lg font-medium">
-                        Lancer le tirage entre {participantCount} participant·e·s ?
+                        Lancer le tirage entre {participantCount}{" "}
+                        participant·e·s ?
                     </Modal.Title>
                     <div className="mt-4 flex items-center">
                         <PrimaryButton
