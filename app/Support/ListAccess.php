@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\FollowedList;
 use App\Models\GiftList;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -24,12 +25,25 @@ class ListAccess
      */
     public static function isSecretSantaOf(int $userId, GiftList $list): bool
     {
-        return DB::table('secret_santa_participants as giver')
-            ->join('secret_santa_participants as receiver', 'receiver.id', '=', 'giver.receiver_id')
+        return self::drawn($userId, $list->user_id)
             ->join('secret_santa_participant_list as shared', 'shared.secret_santa_participant_id', '=', 'receiver.id')
-            ->where('giver.user_id', $userId)
-            ->where('receiver.user_id', $list->user_id)
             ->where('shared.gift_list_id', $list->id)
             ->exists();
+    }
+
+    /**
+     * The user drew this person in a Secret Santa, whichever lists they share.
+     */
+    public static function drew(int $userId, int $ownerId): bool
+    {
+        return self::drawn($userId, $ownerId)->exists();
+    }
+
+    private static function drawn(int $userId, int $ownerId): Builder
+    {
+        return DB::table('secret_santa_participants as giver')
+            ->join('secret_santa_participants as receiver', 'receiver.id', '=', 'giver.receiver_id')
+            ->where('giver.user_id', $userId)
+            ->where('receiver.user_id', $ownerId);
     }
 }

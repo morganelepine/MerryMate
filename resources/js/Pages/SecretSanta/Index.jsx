@@ -5,7 +5,7 @@ import PrimaryButton from "@/Components/Buttons/PrimaryButton";
 import Modal from "@/Components/Utils/Modal";
 import CardArrow from "@/Components/GiftList/CardArrow";
 import SecretSantaForm from "@/Components/SecretSanta/SecretSantaForm";
-import { LIST_CARD, LIST_CARD_HOVER } from "@/Components/GiftList/listCard";
+import { LIST_CARD_TOP, LIST_CARD_HOVER } from "@/Components/GiftList/listCard";
 import {
     detailLines,
     formatParticipantCount,
@@ -62,7 +62,7 @@ export default function Index({ auth, secretSantas }) {
                                             "secret-santas.show",
                                             secretSanta.id,
                                         )}
-                                        className={`${LIST_CARD} ${LIST_CARD_HOVER} h-full focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-300`}
+                                        className={`${LIST_CARD_TOP} ${LIST_CARD_HOVER} h-full focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-300`}
                                     >
                                         <span className="min-w-0 flex-1">
                                             <span className="block font-semibold text-gray-900 break-words">

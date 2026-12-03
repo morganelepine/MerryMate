@@ -16,6 +16,7 @@ export default function Show({
     ideas_purchased,
     availableIdeasCount,
     isReader,
+    isSecretSanta,
     brandNotes,
     guestAccessGranted,
     canArchive,
@@ -73,6 +74,7 @@ export default function Show({
                     ideas_reserved={ideas_reserved}
                     ideas_purchased={ideas_purchased}
                     brandNotes={brandNotes}
+                    isSecretSanta={isSecretSanta}
                 />
             )}
 
@@ -92,6 +94,7 @@ Show.propTypes = {
     ideas_purchased: PropTypes.array,
     availableIdeasCount: PropTypes.number,
     isReader: PropTypes.bool,
+    isSecretSanta: PropTypes.bool,
     brandNotes: PropTypes.objectOf(PropTypes.string),
     guestAccessGranted: PropTypes.bool,
     canArchive: PropTypes.bool,

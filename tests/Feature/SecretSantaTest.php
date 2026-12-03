@@ -169,6 +169,22 @@ class SecretSantaTest extends TestCase
         $this->assertTrue(\App\Support\ListAccess::isSecretSantaOf($giver->user_id, $list));
     }
 
+    public function test_the_giver_sees_the_receivers_followed_lists_too(): void
+    {
+        [$secretSanta, [, , $receiver]] = $this->createSecretSanta(3);
+        $giver = $this->drawAndFindGiverOf($secretSanta, $receiver);
+        $followedList = GiftList::factory()->create(['user_id' => $receiver->user_id, 'user_name' => $receiver->user->name]);
+        $giver->user->followedLists()->attach($followedList, ['private_code' => '1234']);
+
+        $this->actingAs($giver->user)
+            ->get("/secret-mate/{$secretSanta->id}")
+            ->assertInertia(fn (Assert $page) => $page->where('receiver.lists.0.id', $followedList->id));
+
+        $this->actingAs($giver->user)
+            ->get("/lists/{$followedList->id}")
+            ->assertInertia(fn (Assert $page) => $page->where('isSecretSanta', true));
+    }
+
     public function test_a_private_list_stays_closed_even_when_shared(): void
     {
         [$secretSanta, [, , $receiver]] = $this->createSecretSanta(3);

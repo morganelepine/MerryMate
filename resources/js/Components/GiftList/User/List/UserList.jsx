@@ -2,6 +2,7 @@ import { useState } from "react";
 import PropTypes from "prop-types";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
 import UserListHeader from "@/Components/GiftList/User/List/UserListHeader";
+import { DEFAULT_GUEST_NAME } from "@/Components/GiftList/Guest/GuestListHeader";
 import IdeasToReserve from "@/Components/GiftList/IdeasToReserve";
 import { LIST_HEADER_BAND, LIST_WIDTH } from "@/Layouts/Partials/pageContainer";
 
@@ -12,8 +13,11 @@ export default function UserList({
     ideas_reserved,
     ideas_purchased,
     brandNotes,
+    isSecretSanta = false,
 }) {
-    const [userName, setUserName] = useState(auth.user.name);
+    const [userName, setUserName] = useState(
+        isSecretSanta ? DEFAULT_GUEST_NAME : auth.user.name,
+    );
 
     return (
         <AuthenticatedLayout
@@ -28,6 +32,7 @@ export default function UserList({
                     auth={auth}
                     list={list}
                     setUserName={setUserName}
+                    isSecretSanta={isSecretSanta}
                 />
             }
         >
@@ -50,4 +55,5 @@ UserList.propTypes = {
     ideas_reserved: PropTypes.array,
     ideas_purchased: PropTypes.array,
     brandNotes: PropTypes.objectOf(PropTypes.string),
+    isSecretSanta: PropTypes.bool,
 };

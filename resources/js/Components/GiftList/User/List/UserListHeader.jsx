@@ -4,8 +4,14 @@ import { formatOwner } from "@/Components/GiftList/listCard";
 import Toggle from "@/Components/Utils/Toggle";
 import Modal from "@/Components/Utils/Modal";
 import PageHeader from "@/Layouts/Partials/PageHeader";
+import { DEFAULT_GUEST_NAME } from "@/Components/GiftList/Guest/GuestListHeader";
 
-export default function UserListHeader({ auth, list, setUserName }) {
+export default function UserListHeader({
+    auth,
+    list,
+    setUserName,
+    isSecretSanta = false,
+}) {
     const [modalVisible, setModalVisible] = useState(false);
 
     return (
@@ -20,11 +26,11 @@ export default function UserListHeader({ auth, list, setUserName }) {
                             name="is_secret_santa"
                             label="Mode Secret Santa"
                             size="responsive"
-                            defaultChecked={false}
+                            defaultChecked={isSecretSanta}
                             onChange={(e) => {
                                 setUserName(
                                     e.target.checked
-                                        ? "Anonyme"
+                                        ? DEFAULT_GUEST_NAME
                                         : auth.user.name,
                                 );
                             }}
@@ -101,4 +107,5 @@ UserListHeader.propTypes = {
         user_lastname: PropTypes.string.isRequired,
     }).isRequired,
     setUserName: PropTypes.func.isRequired,
+    isSecretSanta: PropTypes.bool,
 };

@@ -114,6 +114,8 @@ class GiftListController extends Controller
             'availableIdeasCount' => $availableIdeasCount,
             // A follower, or the Secret Santa who drew the owner.
             'isReader' => $isReader,
+            // Anonymous by default on the lists of the person they drew, to keep the surprise.
+            'isSecretSanta' => $isReader && ListAccess::drew(Auth::id(), $list->user_id),
             'brandNotes' => $brandNotes,
             'guestAccessGranted' => $isGuestWithAccess,
             'canArchive' => $canArchive,

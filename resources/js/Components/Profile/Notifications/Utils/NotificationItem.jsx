@@ -1,6 +1,6 @@
 import PropTypes from "prop-types";
 import NotifDate from "@/Components/Profile/Notifications/Utils/NotifDate";
-import { LIST_CARD } from "@/Components/GiftList/listCard";
+import { LIST_CARD_TOP } from "@/Components/GiftList/listCard";
 import { NAV_ICONS } from "@/Components/Utils/navIcons";
 
 const TONES = {
@@ -41,7 +41,7 @@ export default function NotificationItem({
     const { solid, d } = ICONS[icon];
 
     return (
-        <li className={`${LIST_CARD} items-start`}>
+        <li className={LIST_CARD_TOP}>
             <span
                 aria-hidden="true"
                 className={`flex items-center justify-center w-10 h-10 shrink-0 rounded-full ${TONES[tone]}`}

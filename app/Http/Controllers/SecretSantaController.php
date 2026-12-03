@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\NotifiesAfterResponse;
+use App\Models\GiftList;
 use App\Models\SecretSanta;
 use App\Models\SecretSantaParticipant;
 use App\Notifications\NotifySecretSantaDrawn;
@@ -58,7 +59,7 @@ class SecretSantaController extends Controller
         $user = Auth::user();
         $canManage = $user->can('manage', $secretSanta);
         $all = $secretSanta->participants()->with('user:id,name,last_name')->get();
-        $me = $all->firstWhere('user_id', $user->id)?->load('lists:id');
+        $me = $all->firstWhere('user_id', $user->id)?->load('lists:id')->setRelation('user', $user);
 
         $participants = $all
             ->sortBy(fn ($participant) => mb_strtolower($participant->user->name))
@@ -115,22 +116,32 @@ class SecretSantaController extends Controller
     }
 
     /**
-     * The person $me drew, with the lists they share. Null before the draw.
+     * The person $me drew, with the lists they share for the draw plus theirs $me already follows.
+     * Null before the draw.
      */
     private function receiverOf(SecretSantaParticipant $me): ?array
     {
-        $receiver = $me->receiver()->with([
-            'user:id,name,last_name',
-            // A list made private after being shared is out of reach.
-            'lists' => fn ($query) => $query->where('isPrivate', false)->orderBy('name')->select('gift_lists.id', 'gift_lists.name'),
-        ])->first();
+        $receiver = $me->receiver()->with('user:id,name,last_name')->first();
 
-        return $receiver ? [
+        if (! $receiver) {
+            return null;
+        }
+
+        $lists = GiftList::where('user_id', $receiver->user_id)
+            // A list made private after being shared is out of reach.
+            ->where('isPrivate', false)
+            ->where(fn ($query) => $query
+                ->whereIn('id', $receiver->lists()->select('gift_lists.id'))
+                ->orWhereIn('id', $me->user->followedLists()->select('gift_lists.id')))
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
+        return [
             'name' => $receiver->user->name,
             'last_name' => $receiver->user->last_name,
             'icon' => $receiver->icon,
-            'lists' => $receiver->lists->map->only('id', 'name'),
-        ] : null;
+            'lists' => $lists,
+        ];
     }
 
     private function summary(SecretSanta $secretSanta): array
