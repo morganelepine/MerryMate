@@ -70,6 +70,8 @@ class SecretSantaController extends Controller
                 'last_name' => $participant->user->last_name,
                 'icon' => $participant->icon,
                 'isMe' => $participant->user_id === $user->id,
+                // Who has looked at their result yet, never whom they drew. Null before the draw.
+                'revealed' => $secretSanta->isDrawn() ? $participant->revealed_at !== null : null,
             ]);
 
         return Inertia::render('SecretSanta/Show', [

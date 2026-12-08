@@ -10,6 +10,7 @@ import { ROW_ACTION } from "@/Components/Utils/rowAction";
 export default function RemovableRow({
     avatar,
     name,
+    details,
     canRemove = true,
     onConfirm,
     processing = false,
@@ -49,8 +50,11 @@ export default function RemovableRow({
                 </>
             ) : (
                 <>
-                    <span className="min-w-0 flex-1 break-words text-gray-900">
-                        {name}
+                    <span className="min-w-0 flex-1">
+                        <span className="block break-words text-gray-900">
+                            {name}
+                        </span>
+                        {details}
                     </span>
                     {canRemove && (
                         <button
@@ -72,6 +76,8 @@ export default function RemovableRow({
 RemovableRow.propTypes = {
     avatar: PropTypes.node.isRequired,
     name: PropTypes.string.isRequired,
+    // Extra line under the name.
+    details: PropTypes.node,
     canRemove: PropTypes.bool,
     onConfirm: PropTypes.func.isRequired,
     processing: PropTypes.bool,

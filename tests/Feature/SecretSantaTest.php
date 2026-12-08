@@ -190,6 +190,9 @@ class SecretSantaTest extends TestCase
         [$secretSanta, [$participant]] = $this->createSecretSanta(3);
 
         $this->actingAs($participant->user)->post("/secret-mate/{$secretSanta->id}/reveal")->assertForbidden();
+        $this->actingAs($participant->user)
+            ->get("/secret-mate/{$secretSanta->id}")
+            ->assertInertia(fn (Assert $page) => $page->where('participants.0.revealed', null));
 
         (new SecretSantaDrawer)->draw($secretSanta);
         $this->actingAs($participant->user)
@@ -197,6 +200,12 @@ class SecretSantaTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->where('receiver.revealed', false));
 
         $this->actingAs($participant->user)->post("/secret-mate/{$secretSanta->id}/reveal")->assertRedirect();
+        $this->actingAs($participant->user)
+            ->get("/secret-mate/{$secretSanta->id}")
+            ->assertInertia(fn (Assert $page) => $page->where(
+                'participants',
+                fn ($participants) => collect($participants)->where('isMe', true)->sole()['revealed'] === true,
+            ));
         $revealedAt = $participant->fresh()->revealed_at;
         $this->assertNotNull($revealedAt);
 

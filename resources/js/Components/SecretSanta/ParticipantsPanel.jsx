@@ -80,6 +80,20 @@ AddParticipantsForm.propTypes = {
 
 const TITLE_ID = "participants-title";
 
+function RevealStatus({ revealed }) {
+    return (
+        !revealed && (
+            <span className="block text-sm text-gray-500">
+                N&apos;a pas encore découvert son tirage
+            </span>
+        )
+    );
+}
+
+RevealStatus.propTypes = {
+    revealed: PropTypes.bool.isRequired,
+};
+
 function ParticipantRow({ secretSanta, participant }) {
     const { delete: destroy, processing } = useForm();
     const name = fullName(participant);
@@ -105,6 +119,11 @@ function ParticipantRow({ secretSanta, participant }) {
         <RemovableRow
             avatar={<ParticipantAvatar icon={participant.icon} />}
             name={participant.isMe ? `${name} (toi)` : name}
+            details={
+                participant.revealed !== null && (
+                    <RevealStatus revealed={participant.revealed} />
+                )
+            }
             canRemove={secretSanta.canManage && !participant.isMe}
             onConfirm={remove}
             processing={processing}
@@ -121,6 +140,8 @@ ParticipantRow.propTypes = {
         id: PropTypes.number.isRequired,
         icon: PropTypes.string.isRequired,
         isMe: PropTypes.bool.isRequired,
+        // Null before the draw.
+        revealed: PropTypes.bool,
     }).isRequired,
 };
 
@@ -194,6 +215,7 @@ ParticipantsPanel.propTypes = {
             last_name: PropTypes.string,
             icon: PropTypes.string.isRequired,
             isMe: PropTypes.bool.isRequired,
+            revealed: PropTypes.bool,
         }),
     ).isRequired,
     invitableUsers: PropTypes.array.isRequired,
