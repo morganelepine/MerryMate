@@ -87,6 +87,7 @@ class Idea extends Model
         'promo_price' => 'float',
         'paid_price' => 'float',
         'taken_at' => 'datetime',
+        'budget_share_count' => 'integer',
     ];
 
     // Promo end dates are typed by French users: the last day ends at midnight Paris time.

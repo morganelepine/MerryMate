@@ -19,9 +19,11 @@ trait TracksTakenAt
             if (! $model->isDirty('taken_at')) {
                 $model->taken_at = $model->status === 'available' ? null : now();
             }
-            // The next buyer starts again from the occasion guessed from the date.
+            // The buyer's budget settings are theirs: the next buyer starts afresh.
             if ($model->status === 'available') {
                 $model->budget_occasion = null;
+                $model->budget_share_count = 1;
+                $model->budget_shared_with = null;
             }
         });
     }

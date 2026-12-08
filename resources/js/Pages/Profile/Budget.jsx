@@ -150,8 +150,8 @@ export default function Budget({ auth, ideas, recipients, year, years }) {
                             Cadeaux par proche
                         </h2>
                         <p className="mt-1 text-sm text-gray-500">
-                            {year} ~ {occasionLabel} ~ Clique sur le picto
-                            statut, l'occasion ou le prix pour les modifier.
+                            {year} ~ {occasionLabel} ~ Clique sur un cadeau pour
+                            le modifier.
                         </p>
                     </div>
 

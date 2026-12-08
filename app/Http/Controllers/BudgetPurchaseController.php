@@ -6,14 +6,15 @@ use App\Http\Controllers\Concerns\AuthorizesListAccess;
 use App\Models\Idea;
 use App\Models\MultipleIdea;
 use App\Support\BudgetOccasion;
+use App\Support\BudgetShare;
 use App\Support\Price;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 /**
- * Lets buyers correct their MerryMate purchases in the budget: the occasion guessed from the date,
- * and the price actually paid (missing from the list, or shipping on top).
+ * Buyer-only budget settings of a MerryMate purchase: the occasion guessed from the date,
+ * the price actually paid (missing from the list, or shipping on top) and how it was shared.
  */
 class BudgetPurchaseController extends Controller
 {
@@ -34,10 +35,11 @@ class BudgetPurchaseController extends Controller
         $this->authorizeStatusOwner($purchase);
 
         Price::normalize($request, ['paid_price']);
-        // Each field is sent on its own; an empty price falls back on the list's one.
+        // Each setting is sent on its own; an empty price falls back on the list's one.
         $validated = $request->validate([
             'occasion' => ['sometimes', 'required', Rule::in(BudgetOccasion::VALUES)],
             'paid_price' => 'sometimes|'.Price::RULE,
+            ...BudgetShare::rules(),
         ]);
 
         if (array_key_exists('occasion', $validated)) {
@@ -45,6 +47,11 @@ class BudgetPurchaseController extends Controller
         }
         if (array_key_exists('paid_price', $validated)) {
             $purchase->paid_price = $validated['paid_price'];
+        }
+        if (array_key_exists('share_count', $validated)) {
+            $share = BudgetShare::clean($validated);
+            $purchase->budget_share_count = $share['share_count'];
+            $purchase->budget_shared_with = $share['shared_with'] ?? null;
         }
         $purchase->save();
 

@@ -218,12 +218,13 @@ class BudgetTest extends TestCase
             ->patch("/ideas/{$idea->id}/purchase", ['userName' => $buyer->name])
             ->assertSessionHasNoErrors();
         $this->assertNotNull($idea->fresh()->taken_at);
-        $this->actingAs($buyer)->patch("/ideas/{$idea->id}/budget", ['occasion' => 'other']);
+        $this->actingAs($buyer)->patch("/ideas/{$idea->id}/budget", ['occasion' => 'other', 'share_count' => 2]);
 
         $this->actingAs($buyer)->patch("/ideas/{$idea->id}/cancel")->assertSessionHasNoErrors();
         $this->assertNull($idea->fresh()->taken_at);
-        // The next buyer starts from the guess again.
+        // The next buyer starts afresh.
         $this->assertNull($idea->fresh()->budget_occasion);
+        $this->assertSame(1, $idea->fresh()->budget_share_count);
     }
 
     public function test_gift_occasion_must_be_a_known_one(): void
@@ -350,6 +351,54 @@ class BudgetTest extends TestCase
             ->patch("/multiple-ideas/{$purchase->id}/budget", ['paid_price' => '12.5'])
             ->assertSessionHasNoErrors();
         $this->assertSame(12.5, $purchase->fresh()->paid_price);
+    }
+
+    public function test_a_shared_gift_keeps_who_with_and_forgets_it_when_paid_alone(): void
+    {
+        $gift = BudgetGift::factory()->create(['share_count' => 1]);
+        $owner = $gift->recipient->user;
+        $fields = ['title' => $gift->title, 'status' => 'purchased', 'occasion' => 'christmas'];
+
+        $this->actingAs($owner)
+            ->patch("/budget-gifts/{$gift->id}", [...$fields, 'share_count' => 2, 'shared_with' => 'Papa'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame(2, $gift->fresh()->share_count);
+        $this->assertSame('Papa', $gift->fresh()->shared_with);
+
+        $this->actingAs($owner)
+            ->patch("/budget-gifts/{$gift->id}", [...$fields, 'share_count' => 1, 'shared_with' => 'Papa'])
+            ->assertSessionHasNoErrors();
+        $this->assertNull($gift->fresh()->shared_with);
+
+        $this->actingAs($owner)
+            ->patch("/budget-gifts/{$gift->id}", [...$fields, 'share_count' => 0])
+            ->assertSessionHasErrors('share_count');
+    }
+
+    public function test_buyer_can_share_a_merrymate_purchase_without_touching_its_occasion(): void
+    {
+        [$owner, $giftList] = $this->createGiftListWithOwner();
+        $idea = Idea::factory()->create(['list_id' => $giftList->id, 'user_id' => $owner->id]);
+        $buyer = User::factory()->create();
+        $this->markPurchasedBy($idea, $buyer, '2025-12-02 10:00:00', ['budget_occasion' => 'other']);
+
+        $this->actingAs(User::factory()->create())
+            ->patch("/ideas/{$idea->id}/budget", ['share_count' => 2])
+            ->assertForbidden();
+        $this->actingAs($buyer)
+            ->patch("/ideas/{$idea->id}/budget", ['share_count' => 3, 'shared_with' => 'Léa, Tom'])
+            ->assertSessionHasNoErrors();
+
+        $idea->refresh();
+        $this->assertSame(3, $idea->budget_share_count);
+        $this->assertSame('Léa, Tom', $idea->budget_shared_with);
+        $this->assertSame('other', $idea->budget_occasion);
+
+        $this->actingAs($buyer)
+            ->get('/profile/budget?year=2025')
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('ideas.0.share_count', 3)
+                ->where('ideas.0.shared_with', 'Léa, Tom'));
     }
 
     /**

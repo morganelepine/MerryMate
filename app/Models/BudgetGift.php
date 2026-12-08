@@ -23,12 +23,15 @@ class BudgetGift extends Model
         'price',
         'status',
         'occasion',
+        'share_count',
+        'shared_with',
     ];
 
     // A decimal column is read as a string: cast it so the front can add prices up.
     protected $casts = [
         'year' => 'integer',
         'price' => 'float',
+        'share_count' => 'integer',
     ];
 
     public function recipient(): BelongsTo

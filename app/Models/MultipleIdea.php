@@ -46,5 +46,6 @@ class MultipleIdea extends Model
     protected $casts = [
         'paid_price' => 'float',
         'taken_at' => 'datetime',
+        'budget_share_count' => 'integer',
     ];
 }

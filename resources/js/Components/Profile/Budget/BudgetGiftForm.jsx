@@ -1,10 +1,12 @@
 import { useId, useRef } from "react";
 import PropTypes from "prop-types";
 import { useForm } from "@inertiajs/react";
-import TextInput, { INPUT_CLASSES } from "@/Components/Utils/TextInput";
+import TextInput from "@/Components/Utils/TextInput";
 import InputLabel from "@/Components/Utils/InputLabel";
 import InputError from "@/Components/Utils/InputError";
 import BudgetFormActions from "@/Components/Profile/Budget/BudgetFormActions";
+import OccasionField from "@/Components/Profile/Budget/OccasionField";
+import ShareFields from "@/Components/Profile/Budget/ShareFields";
 import { priceToInput } from "@/Components/Ideas/ideaHelpers";
 import {
     ALL_OCCASIONS,
@@ -12,7 +14,6 @@ import {
     DEFAULT_OCCASION,
     GIFT_STATUS,
     GIFT_STATUSES,
-    OCCASION_OPTIONS,
     cardAddButtonId,
     focusById,
     matchesOccasion,
@@ -35,6 +36,8 @@ export default function BudgetGiftForm({
         title: gift?.title ?? "",
         price: priceToInput(gift?.price),
         status: gift?.status ?? "purchased",
+        share_count: gift?.share_count ?? 1,
+        shared_with: gift?.shared_with ?? "",
         // A new gift defaults to the occasion being looked at.
         occasion:
             gift?.occasion ??
@@ -106,43 +109,42 @@ export default function BudgetGiftForm({
                 />
             </div>
 
-            <div>
-                <InputLabel htmlFor={`${id}-price`} value="Prix (€)" />
-                <TextInput
-                    id={`${id}-price`}
-                    aria-invalid={Boolean(errors.price)}
-                    aria-describedby={
-                        errors.price ? `${id}-price-error` : undefined
-                    }
-                    value={data.price}
-                    onChange={(e) => setData("price", e.target.value)}
-                    inputMode="decimal"
-                    placeholder="34,99"
-                    className="text-sm"
-                />
-                <InputError
-                    id={`${id}-price-error`}
-                    message={errors.price}
-                    className="mt-1"
+            <div className="grid grid-cols-2 gap-x-4 gap-y-3">
+                <div>
+                    <InputLabel htmlFor={`${id}-price`} value="Prix (€)" />
+                    <TextInput
+                        id={`${id}-price`}
+                        aria-invalid={Boolean(errors.price)}
+                        aria-describedby={
+                            errors.price ? `${id}-price-error` : undefined
+                        }
+                        value={data.price}
+                        onChange={(e) => setData("price", e.target.value)}
+                        inputMode="decimal"
+                        placeholder="34,99"
+                        className="text-sm"
+                    />
+                    <InputError
+                        id={`${id}-price-error`}
+                        message={errors.price}
+                        className="mt-1"
+                    />
+                </div>
+
+                <ShareFields
+                    id={id}
+                    data={data}
+                    setData={setData}
+                    errors={errors}
                 />
             </div>
 
-            <div>
-                <InputLabel htmlFor={`${id}-occasion`} value="Occasion" />
-                <select
-                    id={`${id}-occasion`}
-                    value={data.occasion}
-                    onChange={(e) => setData("occasion", e.target.value)}
-                    className={`${INPUT_CLASSES} text-sm`}
-                >
-                    {OCCASION_OPTIONS.map(({ value, label }) => (
-                        <option key={value} value={value}>
-                            {label}
-                        </option>
-                    ))}
-                </select>
-                <InputError message={errors.occasion} className="mt-1" />
-            </div>
+            <OccasionField
+                id={`${id}-occasion`}
+                value={data.occasion}
+                onChange={(occasion) => setData("occasion", occasion)}
+                error={errors.occasion}
+            />
 
             <fieldset>
                 <legend className="text-sm font-medium text-gray-800">
@@ -193,6 +195,8 @@ BudgetGiftForm.propTypes = {
         price: PropTypes.number,
         status: PropTypes.string.isRequired,
         occasion: PropTypes.string,
+        share_count: PropTypes.number,
+        shared_with: PropTypes.string,
     }),
     occasionFilter: PropTypes.string.isRequired,
     onClose: PropTypes.func.isRequired,

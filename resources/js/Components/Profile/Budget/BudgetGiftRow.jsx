@@ -3,14 +3,16 @@ import PropTypes from "prop-types";
 import { router } from "@inertiajs/react";
 import GiftStatusBadge from "@/Components/Profile/Budget/GiftStatusBadge";
 import BudgetGiftForm from "@/Components/Profile/Budget/BudgetGiftForm";
-import { formatPrice } from "@/Components/Ideas/ideaHelpers";
+import BudgetPrice from "@/Components/Profile/Budget/BudgetPrice";
 import useDisclosure from "@/hooks/useDisclosure";
 import {
     BUDGET_ROW,
+    BUDGET_ROW_BUTTON,
+    BUDGET_ROW_CLICKABLE,
     BUDGET_ROW_LAYOUT,
-    BUDGET_ROW_PRICE,
     BUDGET_ROW_TEXT,
     GIFT_STATUSES,
+    shareLabel,
 } from "@/Components/Profile/Budget/budgetHelpers";
 
 export default function BudgetGiftRow({
@@ -48,7 +50,7 @@ export default function BudgetGiftRow({
     }
 
     return (
-        <li className={BUDGET_ROW}>
+        <li className={`${BUDGET_ROW} ${BUDGET_ROW_CLICKABLE}`}>
             <div className={BUDGET_ROW_LAYOUT}>
                 <GiftStatusBadge
                     status={gift.status}
@@ -56,22 +58,27 @@ export default function BudgetGiftRow({
                     onToggle={toggleStatus}
                     disabled={toggling}
                 />
-                <button
-                    ref={triggerRef}
-                    type="button"
-                    onClick={open}
-                    aria-label={`Modifier le cadeau ${gift.title}`}
-                    className={`${BUDGET_ROW_TEXT} text-left text-sm text-gray-900 break-words hover:text-orange-600 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-300`}
-                >
-                    {gift.title}
-                </button>
-                {gift.price > 0 && (
-                    <span
-                        className={`${BUDGET_ROW_PRICE} ${gift.status === "idea" ? "text-orange-700" : ""}`}
+                <div className={BUDGET_ROW_TEXT}>
+                    <button
+                        ref={triggerRef}
+                        type="button"
+                        onClick={open}
+                        aria-label={`Modifier le cadeau ${gift.title}`}
+                        className={BUDGET_ROW_BUTTON}
                     >
-                        {formatPrice(gift.price)}
-                    </span>
-                )}
+                        {gift.title}
+                    </button>
+                    {gift.share_count > 1 && (
+                        <p className="text-xs text-gray-500">
+                            {shareLabel(gift)}
+                        </p>
+                    )}
+                </div>
+                <BudgetPrice
+                    price={gift.price}
+                    shareCount={gift.share_count}
+                    className={gift.status === "idea" ? "text-orange-700" : ""}
+                />
             </div>
         </li>
     );
@@ -83,6 +90,8 @@ BudgetGiftRow.propTypes = {
         title: PropTypes.string.isRequired,
         price: PropTypes.number,
         status: PropTypes.oneOf(GIFT_STATUSES).isRequired,
+        share_count: PropTypes.number.isRequired,
+        shared_with: PropTypes.string,
     }).isRequired,
     recipient: PropTypes.shape({
         id: PropTypes.number.isRequired,

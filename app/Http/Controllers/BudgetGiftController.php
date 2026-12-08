@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\BudgetGift;
 use App\Support\BudgetOccasion;
+use App\Support\BudgetShare;
 use App\Support\Price;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -26,7 +27,7 @@ class BudgetGiftController extends Controller
             ...$this->giftRules(),
         ]);
 
-        BudgetGift::create($validated);
+        BudgetGift::create(BudgetShare::clean($validated));
 
         return back();
     }
@@ -36,7 +37,7 @@ class BudgetGiftController extends Controller
         $this->authorize('update', $budgetGift);
         Price::normalize($request);
 
-        $budgetGift->update($request->validate($this->giftRules()));
+        $budgetGift->update(BudgetShare::clean($request->validate($this->giftRules())));
 
         return back();
     }
@@ -68,6 +69,7 @@ class BudgetGiftController extends Controller
             'price' => Price::RULE,
             'status' => ['required', Rule::in(BudgetGift::STATUSES)],
             'occasion' => ['required', Rule::in(BudgetOccasion::VALUES)],
+            ...BudgetShare::rules(),
         ];
     }
 }

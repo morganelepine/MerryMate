@@ -1,5 +1,4 @@
 import PropTypes from "prop-types";
-import { router } from "@inertiajs/react";
 import { CARD_SURFACE } from "@/Components/Utils/surfaces";
 import OutlineIcon from "@/Components/Utils/OutlineIcon";
 import PencilIcon from "@/Components/Utils/PencilIcon";
@@ -7,20 +6,19 @@ import BudgetGiftRow from "@/Components/Profile/Budget/BudgetGiftRow";
 import BudgetGiftForm from "@/Components/Profile/Budget/BudgetGiftForm";
 import BudgetRecipientForm from "@/Components/Profile/Budget/BudgetRecipientForm";
 import GiftStatusBadge from "@/Components/Profile/Budget/GiftStatusBadge";
-import PaidPriceForm from "@/Components/Profile/Budget/PaidPriceForm";
+import BudgetPrice from "@/Components/Profile/Budget/BudgetPrice";
+import MerryMatePurchaseForm from "@/Components/Profile/Budget/MerryMatePurchaseForm";
 import {
-    BUDGET_CARDS_TITLE_ID,
     BUDGET_ICONS,
     BUDGET_ROW,
+    BUDGET_ROW_BUTTON,
+    BUDGET_ROW_CLICKABLE,
     BUDGET_ROW_LAYOUT,
-    BUDGET_ROW_PRICE,
     BUDGET_ROW_TEXT,
     cardAddButtonId,
-    OCCASION_OPTIONS,
-    OCCASIONS,
     focusById,
     formatGiftCount,
-    matchesOccasion,
+    shareLabel,
 } from "@/Components/Profile/Budget/budgetHelpers";
 import {
     formatPrice,
@@ -32,32 +30,26 @@ import useDisclosure from "@/hooks/useDisclosure";
 const FOOTER_BUTTON =
     "inline-flex items-center gap-2 text-sm text-orange-600 hover:text-orange-800 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-300";
 
-const PRICE_BUTTON =
-    "rounded hover:text-orange-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-300";
-
-// Reservations and purchases made in MerryMate lists: only their occasion and price can be corrected here.
+// Reservations and purchases made in MerryMate lists: only the buyer's budget settings can be changed here.
 function MerryMateRow({ idea, occasionFilter }) {
-    const editPrice = useDisclosure();
-    const paidPrice = getPaidPrice(idea);
+    const { isOpen, open, close, triggerRef } = useDisclosure();
     const title = getIdeaTitle(idea);
 
-    const changeOccasion = (e) => {
-        const occasion = e.target.value;
-        router.patch(
-            idea.budget_url,
-            { occasion },
-            {
-                preserveScroll: true,
-                // The row leaves the filtered view: don't leave the focus on nothing.
-                onSuccess: () =>
-                    !matchesOccasion(occasion, occasionFilter) &&
-                    focusById(BUDGET_CARDS_TITLE_ID),
-            },
+    if (isOpen) {
+        return (
+            <li className={BUDGET_ROW}>
+                <MerryMatePurchaseForm
+                    idea={idea}
+                    title={title}
+                    occasionFilter={occasionFilter}
+                    onClose={close}
+                />
+            </li>
         );
-    };
+    }
 
     return (
-        <li className={BUDGET_ROW}>
+        <li className={`${BUDGET_ROW} ${BUDGET_ROW_CLICKABLE}`}>
             <div className={BUDGET_ROW_LAYOUT}>
                 <GiftStatusBadge
                     status={
@@ -65,63 +57,25 @@ function MerryMateRow({ idea, occasionFilter }) {
                     }
                 />
                 <div className={BUDGET_ROW_TEXT}>
-                    <p className="text-sm text-gray-900 break-words">{title}</p>
+                    <button
+                        ref={triggerRef}
+                        type="button"
+                        onClick={open}
+                        aria-label={`Modifier l'achat ${title}`}
+                        className={BUDGET_ROW_BUTTON}
+                    >
+                        {title}
+                    </button>
                     <p className="text-xs text-gray-500">
-                        sur MerryMate ~{" "}
-                        {/* Native select laid invisibly over the label: reads as text, opens the system picker. */}
-                        <span className="relative inline-block whitespace-nowrap rounded hover:text-orange-600 [&:has(:focus-visible)]:ring-2 [&:has(:focus-visible)]:ring-orange-300">
-                            <span aria-hidden="true">
-                                {OCCASIONS[idea.occasion].label}
-                            </span>
-                            <select
-                                value={idea.occasion}
-                                onChange={changeOccasion}
-                                aria-label={`Occasion de ${title}`}
-                                className="absolute inset-0 h-full w-full cursor-pointer appearance-none opacity-0"
-                            >
-                                {OCCASION_OPTIONS.map(({ value, label }) => (
-                                    <option key={value} value={value}>
-                                        {label}
-                                    </option>
-                                ))}
-                            </select>
-                        </span>
+                        Pris sur MerryMate
+                        {idea.share_count > 1 && ` ~ ${shareLabel(idea)}`}
                     </p>
                 </div>
-                {!editPrice.isOpen && (
-                    <button
-                        ref={editPrice.triggerRef}
-                        type="button"
-                        onClick={editPrice.open}
-                        className={
-                            paidPrice > 0
-                                ? `${BUDGET_ROW_PRICE} ${PRICE_BUTTON}`
-                                : `shrink-0 text-xs text-orange-600 ${PRICE_BUTTON}`
-                        }
-                    >
-                        {paidPrice > 0 ? (
-                            <>
-                                {formatPrice(paidPrice)}
-                                <span className="sr-only">
-                                    , modifier le prix de {title}
-                                </span>
-                            </>
-                        ) : (
-                            <>
-                                Ajouter un prix
-                                <span className="sr-only"> à {title}</span>
-                            </>
-                        )}
-                    </button>
-                )}
-            </div>
-            {editPrice.isOpen && (
-                <PaidPriceForm
-                    idea={idea}
-                    title={title}
-                    onClose={editPrice.close}
+                <BudgetPrice
+                    price={getPaidPrice(idea)}
+                    shareCount={idea.share_count}
                 />
-            )}
+            </div>
         </li>
     );
 }
@@ -130,6 +84,8 @@ MerryMateRow.propTypes = {
     idea: PropTypes.shape({
         occasion: PropTypes.string.isRequired,
         budget_url: PropTypes.string.isRequired,
+        share_count: PropTypes.number.isRequired,
+        shared_with: PropTypes.string,
     }).isRequired,
     occasionFilter: PropTypes.string.isRequired,
 };

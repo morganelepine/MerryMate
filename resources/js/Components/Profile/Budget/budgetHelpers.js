@@ -70,6 +70,18 @@ export const formatGiftCount = (count) =>
 // Summed in cents to avoid floating-point drift (0.1 + 0.2).
 const toCents = (price) => Math.round((price ?? 0) * 100);
 
+// Shared gifts are split equally: the budget counts the user's part only.
+export const SHARE_OPTIONS = [1, 2, 3, 4, 5, 6].map((count) => ({
+    value: count,
+    label: count === 1 ? "Non" : `À ${count}`,
+}));
+const myShareCents = (price, shareCount = 1) =>
+    Math.round(toCents(price) / (shareCount || 1));
+export const myShare = (price, shareCount) =>
+    myShareCents(price, shareCount) / 100;
+export const shareLabel = ({ share_count: count, shared_with: withWhom }) =>
+    withWhom ? `Partagé avec ${withWhom}` : `Partagé à ${count}`;
+
 const nameKey = (name) => name.trim().toLocaleLowerCase("fr");
 
 /**
@@ -114,10 +126,13 @@ export function buildBudget(recipients, ideas, occasion) {
     const withTotals = cards.map((card, index) => {
         // Each line once, as [status, price in cents].
         const lines = [
-            ...card.gifts.map((gift) => [gift.status, toCents(gift.price)]),
+            ...card.gifts.map((gift) => [
+                gift.status,
+                myShareCents(gift.price, gift.share_count),
+            ]),
             ...card.ideas.map((idea) => [
                 "purchased",
-                toCents(getPaidPrice(idea)),
+                myShareCents(getPaidPrice(idea), idea.share_count),
             ]),
         ];
         let cents = 0;
@@ -153,6 +168,11 @@ export const BUDGET_ROW_PRICE =
 // Status icon, title, price, centred on one line.
 export const BUDGET_ROW_LAYOUT = "flex items-center gap-3";
 export const BUDGET_ROW_TEXT = "min-w-0 flex-1";
+// The whole row opens the gift's form: the title button's ::after covers it (no nested buttons).
+// The row needs BUDGET_ROW_CLICKABLE; the status switch sits above the overlay.
+export const BUDGET_ROW_CLICKABLE = "group relative";
+export const BUDGET_ROW_BUTTON =
+    "text-left text-sm text-gray-900 break-words group-hover:text-orange-600 focus:outline-none after:absolute after:inset-x-[-0.5rem] after:inset-y-1 after:rounded-lg after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-orange-300";
 
 // Focus targets for when the focused element disappears (deletion, card re-created).
 export const BUDGET_CARDS_TITLE_ID = "budget-cards-title";

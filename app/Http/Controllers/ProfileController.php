@@ -115,11 +115,16 @@ class ProfileController extends Controller
         ]);
     }
 
-    private function budgetFields(Idea|MultipleIdea $purchase, string $correctionRoute): array
+    /**
+     * The buyer's budget settings of a purchase, named like a hand-tracked gift's.
+     */
+    private function budgetFields(Idea|MultipleIdea $purchase, string $settingsRoute): array
     {
         return [
             'occasion' => BudgetOccasion::resolve($purchase->budget_occasion, $purchase->taken_at),
-            'budget_url' => route($correctionRoute, $purchase),
+            'share_count' => $purchase->budget_share_count,
+            'shared_with' => $purchase->budget_shared_with,
+            'budget_url' => route($settingsRoute, $purchase),
         ];
     }
 
