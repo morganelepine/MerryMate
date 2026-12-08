@@ -25,11 +25,6 @@ export default function UserMenu({ user }) {
                         </Link>
                     </Menu.Item>
                     <Menu.Item>
-                        <Link href={route("profile.purchase")} className={ITEM}>
-                            Budget
-                        </Link>
-                    </Menu.Item>
-                    <Menu.Item>
                         <Link href={route("profile.gifts")} className={ITEM}>
                             Cadeaux reçus
                         </Link>

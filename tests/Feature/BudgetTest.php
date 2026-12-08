@@ -218,7 +218,7 @@ class BudgetTest extends TestCase
             ->patch("/ideas/{$idea->id}/purchase", ['userName' => $buyer->name])
             ->assertSessionHasNoErrors();
         $this->assertNotNull($idea->fresh()->taken_at);
-        $this->actingAs($buyer)->patch("/ideas/{$idea->id}/budget-occasion", ['occasion' => 'other']);
+        $this->actingAs($buyer)->patch("/ideas/{$idea->id}/budget", ['occasion' => 'other']);
 
         $this->actingAs($buyer)->patch("/ideas/{$idea->id}/cancel")->assertSessionHasNoErrors();
         $this->assertNull($idea->fresh()->taken_at);
@@ -270,16 +270,86 @@ class BudgetTest extends TestCase
         $this->markPurchasedBy($idea, $buyer, now());
 
         $this->actingAs(User::factory()->create())
-            ->patch("/ideas/{$idea->id}/budget-occasion", ['occasion' => 'other'])
+            ->patch("/ideas/{$idea->id}/budget", ['occasion' => 'other'])
             ->assertForbidden();
         $this->actingAs($buyer)
-            ->patch("/ideas/{$idea->id}/budget-occasion", ['occasion' => 'easter'])
+            ->patch("/ideas/{$idea->id}/budget", ['occasion' => 'easter'])
             ->assertSessionHasErrors('occasion');
         $this->actingAs($buyer)
-            ->patch("/ideas/{$idea->id}/budget-occasion", ['occasion' => 'other'])
+            ->patch("/ideas/{$idea->id}/budget", ['occasion' => 'other'])
             ->assertSessionHasNoErrors();
 
         $this->assertSame('other', $idea->fresh()->budget_occasion);
+    }
+
+    public function test_only_the_buyer_can_correct_the_price_paid_for_a_merrymate_purchase(): void
+    {
+        [$owner, $giftList] = $this->createGiftListWithOwner();
+        $idea = Idea::factory()->create(['list_id' => $giftList->id, 'user_id' => $owner->id, 'price' => 20]);
+        $buyer = User::factory()->create();
+        $this->markPurchasedBy($idea, $buyer, now(), ['paid_price' => 20]);
+
+        $this->actingAs(User::factory()->create())
+            ->patch("/ideas/{$idea->id}/budget", ['paid_price' => '1'])
+            ->assertForbidden();
+        $this->actingAs($buyer)
+            ->patch("/ideas/{$idea->id}/budget", ['paid_price' => '-3'])
+            ->assertSessionHasErrors('paid_price');
+        $this->actingAs($buyer)
+            ->patch("/ideas/{$idea->id}/budget", ['paid_price' => '24,90'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame(24.9, $idea->fresh()->paid_price);
+        // The occasion is left as it was.
+        $this->assertNull($idea->fresh()->budget_occasion);
+
+        // Emptied: back to the list's price.
+        $this->actingAs($buyer)->patch("/ideas/{$idea->id}/budget", ['paid_price' => '']);
+        $this->assertNull($idea->fresh()->paid_price);
+    }
+
+    public function test_a_price_corrected_while_reserved_is_kept_once_purchased(): void
+    {
+        [$owner, $giftList] = $this->createGiftListWithOwner();
+        $idea = Idea::factory()->create([
+            'list_id' => $giftList->id,
+            'user_id' => $owner->id,
+            'is_multiple' => false,
+            'price' => 20,
+            'status' => 'available',
+            'status_user' => '',
+            'status_user_id' => null,
+        ]);
+        $buyer = User::factory()->create();
+        FollowedList::create(['user_id' => $buyer->id, 'gift_list_id' => $giftList->id, 'private_code' => '1234']);
+
+        $this->actingAs($buyer)->patch("/ideas/{$idea->id}/reserve", ['userName' => $buyer->name]);
+        $this->actingAs($buyer)->patch("/ideas/{$idea->id}/budget", ['paid_price' => '25']);
+        $this->actingAs($buyer)
+            ->patch("/ideas/{$idea->id}/purchase", ['userName' => $buyer->name])
+            ->assertSessionHasNoErrors();
+        $this->assertSame(25.0, $idea->fresh()->paid_price);
+
+        $this->actingAs($buyer)->patch("/ideas/{$idea->id}/cancel");
+        $this->assertNull($idea->fresh()->paid_price);
+    }
+
+    public function test_the_price_paid_for_a_multiple_purchase_can_be_corrected(): void
+    {
+        [$owner, $giftList] = $this->createGiftListWithOwner();
+        $idea = Idea::factory()->create(['list_id' => $giftList->id, 'user_id' => $owner->id, 'is_multiple' => true]);
+        $buyer = User::factory()->create();
+        $purchase = MultipleIdea::create([
+            'idea_id' => $idea->id,
+            'status' => 'purchased',
+            'status_user' => $buyer->name,
+            'status_user_id' => $buyer->id,
+            'paid_price' => 10,
+        ]);
+
+        $this->actingAs($buyer)
+            ->patch("/multiple-ideas/{$purchase->id}/budget", ['paid_price' => '12.5'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame(12.5, $purchase->fresh()->paid_price);
     }
 
     /**

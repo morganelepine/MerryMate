@@ -34,7 +34,7 @@ export default function BudgetGiftForm({
         year,
         title: gift?.title ?? "",
         price: priceToInput(gift?.price),
-        status: gift?.status ?? "idea",
+        status: gift?.status ?? "purchased",
         // A new gift defaults to the occasion being looked at.
         occasion:
             gift?.occasion ??
@@ -97,6 +97,7 @@ export default function BudgetGiftForm({
                     required
                     isFocused
                     className="text-sm"
+                    placeholder="Puzzle 500 pièces"
                 />
                 <InputError
                     id={`${id}-title-error`}

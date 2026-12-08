@@ -7,6 +7,7 @@ import BudgetGiftRow from "@/Components/Profile/Budget/BudgetGiftRow";
 import BudgetGiftForm from "@/Components/Profile/Budget/BudgetGiftForm";
 import BudgetRecipientForm from "@/Components/Profile/Budget/BudgetRecipientForm";
 import GiftStatusBadge from "@/Components/Profile/Budget/GiftStatusBadge";
+import PaidPriceForm from "@/Components/Profile/Budget/PaidPriceForm";
 import {
     BUDGET_CARDS_TITLE_ID,
     BUDGET_ICONS,
@@ -16,6 +17,7 @@ import {
     BUDGET_ROW_TEXT,
     cardAddButtonId,
     OCCASION_OPTIONS,
+    OCCASIONS,
     focusById,
     formatGiftCount,
     matchesOccasion,
@@ -30,15 +32,19 @@ import useDisclosure from "@/hooks/useDisclosure";
 const FOOTER_BUTTON =
     "inline-flex items-center gap-2 text-sm text-orange-600 hover:text-orange-800 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-300";
 
-// Reservations and purchases made in MerryMate lists: read-only here.
+const PRICE_BUTTON =
+    "rounded hover:text-orange-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-300";
+
+// Reservations and purchases made in MerryMate lists: only their occasion and price can be corrected here.
 function MerryMateRow({ idea, occasionFilter }) {
+    const editPrice = useDisclosure();
     const paidPrice = getPaidPrice(idea);
     const title = getIdeaTitle(idea);
 
     const changeOccasion = (e) => {
         const occasion = e.target.value;
         router.patch(
-            idea.occasion_url,
+            idea.budget_url,
             { occasion },
             {
                 preserveScroll: true,
@@ -61,27 +67,61 @@ function MerryMateRow({ idea, occasionFilter }) {
                 <div className={BUDGET_ROW_TEXT}>
                     <p className="text-sm text-gray-900 break-words">{title}</p>
                     <p className="text-xs text-gray-500">
-                        sur MerryMate ·{" "}
-                        <select
-                            value={idea.occasion}
-                            onChange={changeOccasion}
-                            aria-label={`Occasion de ${title}`}
-                            className="rounded border-0 bg-transparent py-0 pl-0 pr-7 text-xs text-gray-500 hover:text-orange-600 focus:ring-2 focus:ring-orange-300"
-                        >
-                            {OCCASION_OPTIONS.map(({ value, label }) => (
-                                <option key={value} value={value}>
-                                    {label}
-                                </option>
-                            ))}
-                        </select>
+                        sur MerryMate ~{" "}
+                        {/* Native select laid invisibly over the label: reads as text, opens the system picker. */}
+                        <span className="relative inline-block whitespace-nowrap rounded hover:text-orange-600 [&:has(:focus-visible)]:ring-2 [&:has(:focus-visible)]:ring-orange-300">
+                            <span aria-hidden="true">
+                                {OCCASIONS[idea.occasion].label}
+                            </span>
+                            <select
+                                value={idea.occasion}
+                                onChange={changeOccasion}
+                                aria-label={`Occasion de ${title}`}
+                                className="absolute inset-0 h-full w-full cursor-pointer appearance-none opacity-0"
+                            >
+                                {OCCASION_OPTIONS.map(({ value, label }) => (
+                                    <option key={value} value={value}>
+                                        {label}
+                                    </option>
+                                ))}
+                            </select>
+                        </span>
                     </p>
                 </div>
-                {paidPrice > 0 && (
-                    <span className={BUDGET_ROW_PRICE}>
-                        {formatPrice(paidPrice)}
-                    </span>
+                {!editPrice.isOpen && (
+                    <button
+                        ref={editPrice.triggerRef}
+                        type="button"
+                        onClick={editPrice.open}
+                        className={
+                            paidPrice > 0
+                                ? `${BUDGET_ROW_PRICE} ${PRICE_BUTTON}`
+                                : `shrink-0 text-xs text-orange-600 ${PRICE_BUTTON}`
+                        }
+                    >
+                        {paidPrice > 0 ? (
+                            <>
+                                {formatPrice(paidPrice)}
+                                <span className="sr-only">
+                                    , modifier le prix de {title}
+                                </span>
+                            </>
+                        ) : (
+                            <>
+                                Ajouter un prix
+                                <span className="sr-only"> à {title}</span>
+                            </>
+                        )}
+                    </button>
                 )}
             </div>
+            {editPrice.isOpen && (
+                <PaidPriceForm
+                    idea={idea}
+                    title={title}
+                    onClose={editPrice.close}
+                />
+            )}
         </li>
     );
 }
@@ -89,7 +129,7 @@ function MerryMateRow({ idea, occasionFilter }) {
 MerryMateRow.propTypes = {
     idea: PropTypes.shape({
         occasion: PropTypes.string.isRequired,
-        occasion_url: PropTypes.string.isRequired,
+        budget_url: PropTypes.string.isRequired,
     }).isRequired,
     occasionFilter: PropTypes.string.isRequired,
 };

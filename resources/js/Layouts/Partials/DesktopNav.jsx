@@ -6,8 +6,7 @@ import CountBadge from "@/Components/Utils/CountBadge";
 const LINKS = [
     { route: "lists.authLists", icon: "lists", label: "Mes listes" },
     { route: "lists.followedLists", icon: "followed", label: "Listes suivies" },
-    { route: "lists.listsToFollow", icon: "search", label: "Chercher" },
-    { route: "lists.create", icon: "create", label: "Créer" },
+    { route: "profile.purchase", icon: "budget", label: "Budget" },
     // Also active on a draw's own page.
     {
         route: "secret-santas.index",
@@ -20,7 +19,7 @@ const LINKS = [
 
 export default function DesktopNav({ unreadCount }) {
     return (
-        <div className="hidden lg:flex items-center gap-1">
+        <div className="hidden lg:flex items-center gap-4">
             {LINKS.map(({ route: name, current, icon, label }) => (
                 <NavLink
                     key={name}

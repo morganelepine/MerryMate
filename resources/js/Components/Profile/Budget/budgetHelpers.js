@@ -34,7 +34,7 @@ export const GIFT_STATUS = {
 };
 
 // Statuses a gift tracked by hand can have (BudgetGift::STATUSES).
-export const GIFT_STATUSES = ["idea", "purchased"];
+export const GIFT_STATUSES = ["purchased", "idea"];
 
 // `filter` is the plural used by the occasion filter.
 export const OCCASIONS = {

@@ -77,8 +77,7 @@ class IdeaRepository
         $idea->status_user = $statusUser;
         $idea->status_user_id = $status === 'available' ? null : Auth::id();
         $idea->status_guest_token = $status === 'available' ? null : GuestIdentity::current();
-        // Frozen at purchase: the promo may end, or the owner change the price, afterwards.
-        $idea->paid_price = $status === 'purchased' ? $idea->currentPrice() : null;
+        $idea->paid_price = $this->paidPrice($idea, $status, $idea);
         $idea->save();
     }
 
@@ -86,7 +85,20 @@ class IdeaRepository
     {
         $multipleIdea->status = $status;
         $multipleIdea->choice = $choice;
-        $multipleIdea->paid_price = $status === 'purchased' ? $multipleIdea->idea->currentPrice() : null;
+        $multipleIdea->paid_price = $this->paidPrice($multipleIdea, $status, $multipleIdea->idea);
         $multipleIdea->save();
+    }
+
+    /**
+     * Frozen at purchase: the promo may end, or the owner change the price, afterwards.
+     * A price the buyer corrected in the budget while it was reserved is kept.
+     */
+    private function paidPrice(Idea|MultipleIdea $purchase, string $status, Idea $idea): ?float
+    {
+        return match ($status) {
+            'available' => null,
+            'purchased' => $purchase->paid_price ?? $idea->currentPrice(),
+            default => $purchase->paid_price,
+        };
     }
 }

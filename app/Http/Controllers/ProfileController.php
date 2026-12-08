@@ -85,7 +85,7 @@ class ProfileController extends Controller
             ->map(fn (Idea $idea) => [
                 ...$idea->toArray(),
                 'key' => "idea-{$idea->id}",
-                ...$this->occasionFields($idea, 'ideas.budget-occasion'),
+                ...$this->budgetFields($idea, 'ideas.budget'),
             ]);
 
         // Each reservation or purchase of a multiple idea is its own row, shaped like an idea.
@@ -99,7 +99,7 @@ class ProfileController extends Controller
                 'status' => $purchase->status,
                 'choice' => $purchase->choice,
                 'paid_price' => $purchase->paid_price,
-                ...$this->occasionFields($purchase, 'multiple-ideas.budget-occasion'),
+                ...$this->budgetFields($purchase, 'multiple-ideas.budget'),
             ]);
 
         $recipients = BudgetRecipient::where('user_id', $userId)
@@ -115,11 +115,11 @@ class ProfileController extends Controller
         ]);
     }
 
-    private function occasionFields(Idea|MultipleIdea $purchase, string $correctionRoute): array
+    private function budgetFields(Idea|MultipleIdea $purchase, string $correctionRoute): array
     {
         return [
             'occasion' => BudgetOccasion::resolve($purchase->budget_occasion, $purchase->taken_at),
-            'occasion_url' => route($correctionRoute, $purchase),
+            'budget_url' => route($correctionRoute, $purchase),
         ];
     }
 

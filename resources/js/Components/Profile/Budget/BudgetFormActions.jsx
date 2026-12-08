@@ -3,7 +3,7 @@ import PrimaryButton from "@/Components/Buttons/PrimaryButton";
 import CancelButton from "@/Components/Buttons/CancelButton";
 import DeleteButton from "@/Components/Buttons/DeleteButton";
 
-// Save, cancel and, when editing, delete: shared by the budget's inline forms.
+// Save, cancel and, when editing something deletable, delete: shared by the budget's inline forms.
 export default function BudgetFormActions({
     isEditing,
     processing,
@@ -18,7 +18,7 @@ export default function BudgetFormActions({
                 {isEditing ? "Enregistrer" : "Ajouter"}
             </PrimaryButton>
             <CancelButton onClick={onClose} />
-            {isEditing && (
+            {isEditing && onDelete && (
                 <DeleteButton
                     label="Supprimer"
                     question={deleteQuestion}
@@ -35,7 +35,7 @@ BudgetFormActions.propTypes = {
     isEditing: PropTypes.bool.isRequired,
     processing: PropTypes.bool.isRequired,
     onClose: PropTypes.func.isRequired,
-    // Both required when editing.
+    // Both given to offer deletion when editing.
     deleteQuestion: PropTypes.string,
     onDelete: PropTypes.func,
     className: PropTypes.string,
