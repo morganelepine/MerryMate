@@ -84,22 +84,19 @@ class SecretSantaParticipantController extends Controller
                 'isDrawn' => $secretSanta->isDrawn(),
             ],
             'code' => $code,
-            'myLists' => Auth::user()->gift_lists()->where('isPrivate', false)->orderBy('name')->get(['id', 'name']),
         ]);
     }
 
-    public function join(Request $request, string $code): RedirectResponse
+    public function join(string $code): RedirectResponse
     {
         $secretSanta = SecretSanta::where('invite_code', $code)->firstOrFail();
         abort_if($secretSanta->isDrawn(), 403);
 
-        $listIds = $this->validatedListIds($request);
-        $participant = $secretSanta->participants()->where('user_id', Auth::id())->first();
-        if (! $participant) {
-            $this->ensureRoomFor($secretSanta, 1, 'list_ids');
-            $participant = $secretSanta->participants()->create(['user_id' => Auth::id()]);
+        // Lists are picked afterwards, on the SecretMate page.
+        if (! $secretSanta->participants()->where('user_id', Auth::id())->exists()) {
+            $this->ensureRoomFor($secretSanta, 1, 'join');
+            $secretSanta->participants()->create(['user_id' => Auth::id()]);
         }
-        $participant->lists()->sync($listIds);
 
         return redirect()->route('secret-santas.show', $secretSanta);
     }

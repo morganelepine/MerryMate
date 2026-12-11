@@ -44,6 +44,11 @@ class SecretSanta extends Model
         return $this->hasMany(SecretSantaParticipant::class);
     }
 
+    public function invitations(): HasMany
+    {
+        return $this->hasMany(SecretSantaInvitation::class);
+    }
+
     public function exclusions(): HasMany
     {
         return $this->hasMany(SecretSantaExclusion::class);

@@ -1,4 +1,3 @@
-import { useId } from "react";
 import PropTypes from "prop-types";
 import { useForm } from "@inertiajs/react";
 import TextInput from "@/Components/Utils/TextInput";
@@ -6,23 +5,17 @@ import InputLabel from "@/Components/Utils/InputLabel";
 import InputError from "@/Components/Utils/InputError";
 import PrimaryButton from "@/Components/Buttons/PrimaryButton";
 import CancelButton from "@/Components/Buttons/CancelButton";
+import useFieldProps from "@/hooks/useFieldProps";
 
 // Budget and date are optional: only the name is required.
 export default function SecretSantaForm({ onClose }) {
-    const id = useId();
-    const { data, setData, post, processing, errors } = useForm({
+    const form = useForm({
         name: "",
         budget: "",
         exchange_date: "",
     });
-
-    const field = (name) => ({
-        id: `${id}-${name}`,
-        value: data[name],
-        onChange: (e) => setData(name, e.target.value),
-        "aria-invalid": Boolean(errors[name]),
-        "aria-describedby": errors[name] ? `${id}-${name}-error` : undefined,
-    });
+    const { post, processing, errors } = form;
+    const { field, inputId, errorId } = useFieldProps(form);
 
     const submit = (e) => {
         e.preventDefault();
@@ -32,7 +25,7 @@ export default function SecretSantaForm({ onClose }) {
     return (
         <form onSubmit={submit} className="mt-4 space-y-4">
             <div>
-                <InputLabel htmlFor={`${id}-name`} value="Nom du tirage" />
+                <InputLabel htmlFor={inputId("name")} value="Nom du tirage" />
                 <TextInput
                     {...field("name")}
                     maxLength={255}
@@ -41,7 +34,7 @@ export default function SecretSantaForm({ onClose }) {
                     isFocused
                 />
                 <InputError
-                    id={`${id}-name-error`}
+                    id={errorId("name")}
                     message={errors.name}
                     className="mt-1"
                 />
@@ -49,7 +42,7 @@ export default function SecretSantaForm({ onClose }) {
             <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                     <InputLabel
-                        htmlFor={`${id}-budget`}
+                        htmlFor={inputId("budget")}
                         value="Budget en € (facultatif)"
                     />
                     <TextInput
@@ -58,19 +51,19 @@ export default function SecretSantaForm({ onClose }) {
                         placeholder="15"
                     />
                     <InputError
-                        id={`${id}-budget-error`}
+                        id={errorId("budget")}
                         message={errors.budget}
                         className="mt-1"
                     />
                 </div>
                 <div>
                     <InputLabel
-                        htmlFor={`${id}-exchange_date`}
+                        htmlFor={inputId("exchange_date")}
                         value="Date d'échange (facultative)"
                     />
                     <TextInput {...field("exchange_date")} type="date" />
                     <InputError
-                        id={`${id}-exchange_date-error`}
+                        id={errorId("exchange_date")}
                         message={errors.exchange_date}
                         className="mt-1"
                     />

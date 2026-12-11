@@ -87,6 +87,7 @@ class SecretSantaController extends Controller
             // Organizer tools: none of them reveal who drew whom.
             'exclusions' => $canManage ? $secretSanta->exclusions()->get(['id', 'giver_id', 'receiver_id']) : [],
             'invitableUsers' => $canManage ? $secretSanta->invitableUsers() : [],
+            'invitations' => $canManage ? $secretSanta->invitations()->orderBy('id')->get(['id', 'name', 'email']) : [],
             'inviteUrl' => $canManage ? route('secret-santas.join', $secretSanta->invite_code) : null,
             'minParticipants' => SecretSantaDrawer::MIN_PARTICIPANTS,
         ]);

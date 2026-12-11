@@ -8,6 +8,7 @@ use App\Models\SecretSanta;
 use App\Models\SecretSantaParticipant;
 use App\Models\User;
 use App\Notifications\NotifySecretSantaDrawn;
+use App\Notifications\NotifySecretSantaInvitation;
 use App\Services\SecretSantaDrawer;
 use App\Support\SecretMateIcons;
 use DomainException;
@@ -394,6 +395,61 @@ class SecretSantaTest extends TestCase
         $exclusion = $secretSanta->exclusions()->where('giver_id', $organizer->id)->sole();
         $this->actingAs($organizer->user)->delete("{$url}/{$exclusion->id}", ['both_ways' => true]);
         $this->assertSame(0, $secretSanta->exclusions()->count());
+    }
+
+    public function test_the_organizer_invites_someone_by_email(): void
+    {
+        Notification::fake();
+        [$secretSanta, [$organizer, $other]] = $this->createSecretSanta(2);
+        $url = "/secret-mate/{$secretSanta->id}/invitations";
+
+        $this->actingAs($other->user)->post($url, ['name' => 'Léa', 'email' => 'lea@example.com'])->assertForbidden();
+        $this->actingAs($organizer->user)->post($url, ['name' => 'Léa', 'email' => 'lea@example.com'])->assertSessionHasNoErrors();
+        $this->actingAs($organizer->user)->post($url, ['name' => 'Léa', 'email' => 'lea@example.com'])->assertSessionHasErrors('email');
+        $this->actingAs($organizer->user)->post($url, ['name' => 'Moi', 'email' => $other->user->email])->assertSessionHasErrors('email');
+
+        $invitation = $secretSanta->invitations()->sole();
+        Notification::assertSentOnDemand(
+            NotifySecretSantaInvitation::class,
+            fn ($notification, $channels, $notifiable) => $notifiable->routes['mail'] === 'lea@example.com',
+        );
+        $this->assertStringContainsString(
+            $invitation->token,
+            (new NotifySecretSantaInvitation($invitation))->toMail(new \stdClass)->actionUrl,
+        );
+    }
+
+    public function test_an_invitee_without_account_signs_up_then_lands_on_the_join_page(): void
+    {
+        [$secretSanta] = $this->createSecretSanta(2);
+        $invitation = $secretSanta->invitations()->create(['name' => 'Léa', 'email' => 'lea@example.com']);
+        $joinUrl = route('secret-santas.join', $secretSanta->invite_code);
+
+        $this->get("/secret-mate/invitations/{$invitation->token}")
+            ->assertRedirect(route('register', ['name' => 'Léa', 'email' => 'lea@example.com']));
+        $this->assertSame($joinUrl, session('url.intended'));
+
+        $newcomer = User::factory()->create(['email' => 'lea@example.com']);
+        $this->actingAs($newcomer)
+            ->post($joinUrl)
+            ->assertRedirect(route('secret-santas.show', $secretSanta));
+        $this->assertSame(0, $secretSanta->invitations()->count());
+    }
+
+    public function test_an_invitation_is_no_longer_pending_once_the_person_takes_part(): void
+    {
+        [$secretSanta] = $this->createSecretSanta(2);
+        $friend = User::factory()->create();
+        $secretSanta->invitations()->create(['name' => $friend->name, 'email' => $friend->email]);
+
+        $secretSanta->participants()->create(['user_id' => $friend->id]);
+
+        $this->assertSame(0, $secretSanta->invitations()->count());
+    }
+
+    public function test_an_unknown_invitation_token_is_not_found(): void
+    {
+        $this->get('/secret-mate/invitations/nope')->assertNotFound();
     }
 
     public function test_anyone_with_the_link_can_join_until_the_draw(): void

@@ -1,17 +1,21 @@
 import { useEffect } from "react";
+import PropTypes from "prop-types";
 import { Head, Link, useForm } from "@inertiajs/react";
 import ReCAPTCHA from "react-google-recaptcha";
 import GuestLayout from "@/Layouts/GuestLayout";
+import PasswordHint, {
+    PASSWORD_HINT_ID,
+} from "@/Components/Utils/PasswordHint";
 import InputError from "@/Components/Utils/InputError";
 import InputLabel from "@/Components/Utils/InputLabel";
 import TextInput from "@/Components/Utils/TextInput";
 import PrimaryButton from "@/Components/Buttons/PrimaryButton";
 
-export default function Register() {
+export default function Register({ name = "", email = "" }) {
     const { data, setData, post, processing, errors, reset } = useForm({
-        name: "",
+        name,
         last_name: "",
-        email: "",
+        email,
         password: "",
         password_confirmation: "",
     });
@@ -96,10 +100,12 @@ export default function Register() {
                         value={data.password}
                         className="mt-1 block w-full"
                         autoComplete="new-password"
+                        aria-describedby={PASSWORD_HINT_ID}
                         onChange={(e) => setData("password", e.target.value)}
                         required
                     />
 
+                    <PasswordHint />
                     <InputError message={errors.password} className="mt-2" />
                 </div>
 
@@ -151,3 +157,8 @@ export default function Register() {
         </GuestLayout>
     );
 }
+
+Register.propTypes = {
+    name: PropTypes.string,
+    email: PropTypes.string,
+};

@@ -1,7 +1,6 @@
 import PropTypes from "prop-types";
 import { useForm } from "@inertiajs/react";
 import { toast } from "sonner";
-import PrimaryButton from "@/Components/Buttons/PrimaryButton";
 import ListPicker from "@/Components/SecretSanta/ListPicker";
 import { PANEL } from "@/Components/Utils/surfaces";
 
@@ -27,24 +26,14 @@ export default function ParticipationPanel({ secretSanta, me, myLists }) {
             >
                 Mes listes partagées
             </h2>
-            <p className="mt-1 text-sm text-gray-500">
-                Tu pourras les changer à tout moment, même après le tirage.
-            </p>
-            <form onSubmit={submit} className="mt-4">
+            <form onSubmit={submit} className="mt-2">
                 <ListPicker
                     lists={myLists}
                     value={data.list_ids}
                     onChange={(ids) => setData("list_ids", ids)}
                     error={errors.list_ids ?? errors["list_ids.0"]}
+                    processing={processing}
                 />
-                <PrimaryButton
-                    size="small"
-                    type="submit"
-                    disabled={processing}
-                    className="mt-4"
-                >
-                    Enregistrer
-                </PrimaryButton>
             </form>
         </section>
     );

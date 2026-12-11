@@ -11,6 +11,7 @@ use App\Http\Controllers\MultipleIdeaController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\SecretSantaController;
 use App\Http\Controllers\SecretSantaExclusionController;
+use App\Http\Controllers\SecretSantaInvitationController;
 use App\Http\Controllers\SecretSantaParticipantController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
@@ -108,6 +109,8 @@ Route::post('/lists/{list}/guest-access', [GiftListController::class, 'guestAcce
     ->middleware('throttle:10,1');
 
 // SecretMate (Secret Santa)
+// Open to signed-out visitors: it is how people without an account get in.
+Route::get('/secret-mate/invitations/{token}', [SecretSantaInvitationController::class, 'accept'])->name('secret-santas.invitations.accept');
 Route::middleware('auth')->prefix('secret-mate')->name('secret-santas.')->scopeBindings()->group(function () {
     Route::get('/',                         [SecretSantaController::class, 'index'])->name('index');
     Route::post('/',                        [SecretSantaController::class, 'store'])->name('store');
@@ -120,6 +123,8 @@ Route::middleware('auth')->prefix('secret-mate')->name('secret-santas.')->scopeB
     Route::put('/{secretSanta}/lists',      [SecretSantaParticipantController::class, 'updateLists'])->name('lists.update');
     Route::post('/{secretSanta}/participants',                [SecretSantaParticipantController::class, 'store'])->name('participants.store');
     Route::delete('/{secretSanta}/participants/{participant}', [SecretSantaParticipantController::class, 'destroy'])->name('participants.destroy');
+    Route::post('/{secretSanta}/invitations',                 [SecretSantaInvitationController::class, 'store'])->name('invitations.store')->middleware('throttle:20,1');
+    Route::delete('/{secretSanta}/invitations/{invitation}',  [SecretSantaInvitationController::class, 'destroy'])->name('invitations.destroy');
     Route::post('/{secretSanta}/exclusions',                  [SecretSantaExclusionController::class, 'store'])->name('exclusions.store');
     Route::delete('/{secretSanta}/exclusions/{exclusion}',    [SecretSantaExclusionController::class, 'destroy'])->name('exclusions.destroy');
 });

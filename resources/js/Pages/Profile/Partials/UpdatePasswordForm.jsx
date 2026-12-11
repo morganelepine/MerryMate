@@ -1,4 +1,7 @@
 import { useRef } from "react";
+import PasswordHint, {
+    PASSWORD_HINT_ID,
+} from "@/Components/Utils/PasswordHint";
 import InputError from "@/Components/Utils/InputError";
 import InputLabel from "@/Components/Utils/InputLabel";
 import PrimaryButton from "@/Components/Buttons/PrimaryButton";
@@ -96,8 +99,10 @@ export default function UpdatePasswordForm({ className = "" }) {
                         type="password"
                         className="mt-1 block w-full"
                         autoComplete="new-password"
+                        aria-describedby={PASSWORD_HINT_ID}
                     />
 
+                    <PasswordHint />
                     <InputError message={errors.password} className="mt-2" />
                 </div>
 

@@ -29,6 +29,13 @@ class SecretSantaParticipant extends Model
                 self::where('secret_santa_id', $participant->secret_santa_id)->pluck('icon')->filter()->all(),
             );
         });
+
+        // However they got in (invitation, link, added by the organizer), they are no longer awaited.
+        static::created(function (SecretSantaParticipant $participant) {
+            SecretSantaInvitation::where('secret_santa_id', $participant->secret_santa_id)
+                ->where('email', $participant->user?->email)
+                ->delete();
+        });
     }
 
     public function secretSanta(): BelongsTo

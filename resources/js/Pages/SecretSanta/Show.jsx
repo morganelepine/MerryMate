@@ -18,6 +18,7 @@ export default function Show({
     receiver,
     exclusions,
     invitableUsers,
+    invitations,
     inviteUrl,
     minParticipants,
 }) {
@@ -50,6 +51,7 @@ export default function Show({
                     secretSanta={secretSanta}
                     participants={participants}
                     invitableUsers={invitableUsers}
+                    invitations={invitations}
                     inviteUrl={inviteUrl}
                 />
 
@@ -86,6 +88,7 @@ Show.propTypes = {
     receiver: PropTypes.object,
     exclusions: PropTypes.array.isRequired,
     invitableUsers: PropTypes.array.isRequired,
+    invitations: PropTypes.array.isRequired,
     inviteUrl: PropTypes.string,
     minParticipants: PropTypes.number.isRequired,
 };

@@ -27,9 +27,10 @@ class RegisteredUserController extends Controller
     /**
      * Display the registration view.
      */
-    public function create(): Response
+    public function create(Request $request): Response
     {
-        return Inertia::render('Auth/Register');
+        // Prefilled from an invitation e-mail.
+        return Inertia::render('Auth/Register', $request->only('name', 'email'));
     }
 
     /**
@@ -62,6 +63,7 @@ class RegisteredUserController extends Controller
 
         Auth::login($user);
 
-        return redirect(RouteServiceProvider::HOME);
+        // Back to where the visitor was heading, such as a SecretMate they were invited to.
+        return redirect()->intended(RouteServiceProvider::HOME);
     }
 }

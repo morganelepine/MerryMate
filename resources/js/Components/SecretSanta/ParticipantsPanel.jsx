@@ -2,10 +2,11 @@ import PropTypes from "prop-types";
 import { useForm } from "@inertiajs/react";
 import { toast } from "sonner";
 import PrimaryButton from "@/Components/Buttons/PrimaryButton";
-import OutlineButton from "@/Components/Buttons/OutlineButton";
 import Checkbox from "@/Components/Utils/Checkbox";
 import InputError from "@/Components/Utils/InputError";
 import RemovableRow from "@/Components/Utils/RemovableRow";
+import useRemoveRow from "@/hooks/useRemoveRow";
+import EmailInvitations from "@/Components/SecretSanta/EmailInvitations";
 import ParticipantAvatar from "@/Components/SecretSanta/ParticipantAvatar";
 import SectionHeader from "@/Components/Utils/SectionHeader";
 import { PANEL } from "@/Components/Utils/surfaces";
@@ -95,25 +96,14 @@ RevealStatus.propTypes = {
 };
 
 function ParticipantRow({ secretSanta, participant }) {
-    const { delete: destroy, processing } = useForm();
     const name = fullName(participant);
-
-    const remove = () =>
-        destroy(
-            route("secret-santas.participants.destroy", {
-                secretSanta: secretSanta.id,
-                participant: participant.id,
-            }),
-            {
-                preserveScroll: true,
-                onSuccess: () => {
-                    toast.success(`${name} a été retiré·e`);
-                    // The row is gone: land on the section title.
-                    document.getElementById(TITLE_ID)?.focus();
-                },
-                onError: () => toast.error("Oops, une erreur est survenue."),
-            },
-        );
+    const { remove, processing } = useRemoveRow(
+        route("secret-santas.participants.destroy", {
+            secretSanta: secretSanta.id,
+            participant: participant.id,
+        }),
+        { successMessage: `${name} a été retiré·e`, focusId: TITLE_ID },
+    );
 
     return (
         <RemovableRow
@@ -149,6 +139,7 @@ export default function ParticipantsPanel({
     secretSanta,
     participants,
     invitableUsers,
+    invitations,
     inviteUrl,
 }) {
     const shareInvite = () =>
@@ -182,20 +173,12 @@ export default function ParticipantsPanel({
                             invitableUsers={invitableUsers}
                         />
                     )}
-                    <div>
-                        <p className="text-sm text-gray-600">
-                            Pour quelqu&apos;un dont tu ne suis pas de liste,
-                            envoie-lui le lien d&apos;invitation.
-                        </p>
-                        <OutlineButton
-                            size="small"
-                            color="orange"
-                            onClick={shareInvite}
-                            className="mt-2"
-                        >
-                            Partager le lien d&apos;invitation
-                        </OutlineButton>
-                    </div>
+                    <EmailInvitations
+                        secretSanta={secretSanta}
+                        invitations={invitations}
+                        shareInvite={shareInvite}
+                        titleId={TITLE_ID}
+                    />
                 </div>
             )}
         </section>
@@ -219,5 +202,6 @@ ParticipantsPanel.propTypes = {
         }),
     ).isRequired,
     invitableUsers: PropTypes.array.isRequired,
+    invitations: PropTypes.array.isRequired,
     inviteUrl: PropTypes.string,
 };

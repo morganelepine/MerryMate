@@ -2,15 +2,13 @@ import { Head, useForm } from "@inertiajs/react";
 import PropTypes from "prop-types";
 import AuthenticatedLayout from "@/Layouts/AuthenticatedLayout";
 import PrimaryButton from "@/Components/Buttons/PrimaryButton";
-import ListPicker from "@/Components/SecretSanta/ListPicker";
+import InputError from "@/Components/Utils/InputError";
 import { PANEL } from "@/Components/Utils/surfaces";
 import { subtitleOf } from "@/Components/SecretSanta/secretSantaHelpers";
 import { PAGE_BODY } from "@/Layouts/Partials/pageContainer";
 
-export default function Join({ auth, secretSanta, code, myLists }) {
-    const { data, setData, post, processing, errors } = useForm({
-        list_ids: [],
-    });
+export default function Join({ auth, secretSanta, code }) {
+    const { post, processing, errors } = useForm();
 
     const submit = (e) => {
         e.preventDefault();
@@ -37,16 +35,14 @@ export default function Join({ auth, secretSanta, code, myLists }) {
                             <h2 className="font-yeseva text-xl text-gray-900">
                                 Rejoindre le tirage
                             </h2>
-                            <p className="mt-1 mb-4 text-sm text-gray-500">
-                                {secretSanta.organizer} t&apos;invite à
-                                participer. Personne ne saura qui t&apos;a tiré.
+                            <p className="mt-2 text-sm text-gray-500">
+                                {secretSanta.organizer} t'invite à participer au
+                                SecretMate « {secretSanta.name} ».
                             </p>
-                            <ListPicker
-                                lists={myLists}
-                                value={data.list_ids}
-                                onChange={(ids) => setData("list_ids", ids)}
-                                error={errors.list_ids ?? errors["list_ids.0"]}
-                            />
+                            <p className="mt-1 text-sm text-gray-500">
+                                Tu pourras ensuite sélectionner les listes à
+                                partager et voir les autres participant·e·s.
+                            </p>
                             <PrimaryButton
                                 size="small"
                                 type="submit"
@@ -55,6 +51,10 @@ export default function Join({ auth, secretSanta, code, myLists }) {
                             >
                                 Participer
                             </PrimaryButton>
+                            <InputError
+                                message={errors.join}
+                                className="mt-2"
+                            />
                         </form>
                     )}
                 </section>
@@ -71,5 +71,4 @@ Join.propTypes = {
         isDrawn: PropTypes.bool.isRequired,
     }).isRequired,
     code: PropTypes.string.isRequired,
-    myLists: PropTypes.array.isRequired,
 };
