@@ -13,8 +13,81 @@ import {
 import { PAGE_BODY } from "@/Layouts/Partials/pageContainer";
 import useDisclosure from "@/hooks/useDisclosure";
 
+function stateOf({ isDrawn, revealed }) {
+    if (!isDrawn) {
+        return {
+            label: "En attente du tirage",
+            className: "font-bold text-gray-600",
+        };
+    }
+    return revealed
+        ? { label: "Tu as découvert ton tirage", className: "text-gray-500" }
+        : {
+              label: "Tirage fait : découvre qui tu as tiré",
+              className: "text-orange-600",
+          };
+}
+
+function SecretSantaList({ secretSantas }) {
+    return (
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {secretSantas.map((secretSanta) => {
+                const lines = [
+                    ...detailLines(secretSanta),
+                    formatParticipantCount(secretSanta.participantCount),
+                ];
+                const state = stateOf(secretSanta);
+
+                return (
+                    <li key={secretSanta.id}>
+                        <Link
+                            href={route("secret-santas.show", secretSanta.id)}
+                            className={`${LIST_CARD_TOP} ${LIST_CARD_HOVER} h-full focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-300`}
+                        >
+                            <span className="min-w-0 flex-1">
+                                <span className="block font-semibold text-gray-900 break-words">
+                                    {secretSanta.name}
+                                </span>
+                                {lines.map((line) => (
+                                    <span
+                                        key={line}
+                                        className="block text-sm text-gray-500"
+                                    >
+                                        {line}
+                                    </span>
+                                ))}
+                                <span
+                                    className={`block mt-0.5 text-sm ${state.className}`}
+                                >
+                                    {state.label}
+                                </span>
+                            </span>
+                            <CardArrow />
+                        </Link>
+                    </li>
+                );
+            })}
+        </ul>
+    );
+}
+
+const SECRET_SANTA = PropTypes.shape({
+    id: PropTypes.number.isRequired,
+    name: PropTypes.string.isRequired,
+    isDrawn: PropTypes.bool.isRequired,
+    revealed: PropTypes.bool.isRequired,
+    isPast: PropTypes.bool.isRequired,
+    participantCount: PropTypes.number.isRequired,
+});
+
+SecretSantaList.propTypes = {
+    secretSantas: PropTypes.arrayOf(SECRET_SANTA).isRequired,
+};
+
 export default function Index({ auth, secretSantas }) {
     const create = useDisclosure();
+    const current = secretSantas.filter((secretSanta) => !secretSanta.isPast);
+    const past = secretSantas.filter((secretSanta) => secretSanta.isPast);
 
     return (
         <AuthenticatedLayout
@@ -46,50 +119,23 @@ export default function Index({ auth, secretSantas }) {
 
             <div className={PAGE_BODY}>
                 {secretSantas.length > 0 ? (
-                    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        {secretSantas.map((secretSanta) => {
-                            const lines = [
-                                ...detailLines(secretSanta),
-                                formatParticipantCount(
-                                    secretSanta.participantCount,
-                                ),
-                            ];
-
-                            return (
-                                <li key={secretSanta.id}>
-                                    <Link
-                                        href={route(
-                                            "secret-santas.show",
-                                            secretSanta.id,
-                                        )}
-                                        className={`${LIST_CARD_TOP} ${LIST_CARD_HOVER} h-full focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-300`}
-                                    >
-                                        <span className="min-w-0 flex-1">
-                                            <span className="block font-semibold text-gray-900 break-words">
-                                                {secretSanta.name}
-                                            </span>
-                                            {lines.map((line) => (
-                                                <span
-                                                    key={line}
-                                                    className="block text-sm text-gray-500"
-                                                >
-                                                    {line}
-                                                </span>
-                                            ))}
-                                            <span
-                                                className={`block mt-0.5 text-sm ${secretSanta.isDrawn ? "text-orange-600" : "text-gray-600 font-bold"}`}
-                                            >
-                                                {secretSanta.isDrawn
-                                                    ? "Tirage fait : découvre qui tu as tiré"
-                                                    : "En attente du tirage"}
-                                            </span>
-                                        </span>
-                                        <CardArrow />
-                                    </Link>
-                                </li>
-                            );
-                        })}
-                    </ul>
+                    <>
+                        <SecretSantaList secretSantas={current} />
+                        {past.length > 0 && (
+                            <section
+                                aria-labelledby="past-title"
+                                className="mt-8"
+                            >
+                                <h2
+                                    id="past-title"
+                                    className="mb-3 font-yeseva text-lg text-gray-900"
+                                >
+                                    Tirages passés
+                                </h2>
+                                <SecretSantaList secretSantas={past} />
+                            </section>
+                        )}
+                    </>
                 ) : (
                     <p className="text-gray-600">
                         Tu ne participes à aucun tirage pour le moment.
@@ -117,12 +163,5 @@ export default function Index({ auth, secretSantas }) {
 
 Index.propTypes = {
     auth: PropTypes.object.isRequired,
-    secretSantas: PropTypes.arrayOf(
-        PropTypes.shape({
-            id: PropTypes.number.isRequired,
-            name: PropTypes.string.isRequired,
-            isDrawn: PropTypes.bool.isRequired,
-            participantCount: PropTypes.number.isRequired,
-        }),
-    ).isRequired,
+    secretSantas: PropTypes.arrayOf(SECRET_SANTA).isRequired,
 };

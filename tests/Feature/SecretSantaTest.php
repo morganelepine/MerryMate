@@ -447,6 +447,40 @@ class SecretSantaTest extends TestCase
         $this->assertSame(0, $secretSanta->invitations()->count());
     }
 
+    public function test_the_organizer_edits_the_draw_even_after_it_happened(): void
+    {
+        [$secretSanta, [$organizer, $other]] = $this->createSecretSanta(3);
+        $secretSanta->update(['exchange_date' => now()->subDay()]);
+        (new SecretSantaDrawer)->draw($secretSanta);
+        $url = "/secret-mate/{$secretSanta->id}";
+
+        $this->actingAs($other->user)->put($url, ['name' => 'Piraté'])->assertForbidden();
+
+        // A past date may stay as it is, but not be newly chosen.
+        $this->actingAs($organizer->user)
+            ->put($url, ['name' => 'Noël 2026', 'budget' => '20', 'exchange_date' => $secretSanta->exchange_date->toDateString()])
+            ->assertSessionHasNoErrors();
+        $this->actingAs($organizer->user)
+            ->put($url, ['name' => 'Noël 2026', 'exchange_date' => now()->subWeek()->toDateString()])
+            ->assertSessionHasErrors('exchange_date');
+
+        $this->assertSame('Noël 2026', $secretSanta->fresh()->name);
+    }
+
+    public function test_the_list_tells_past_and_revealed_draws_apart(): void
+    {
+        [$secretSanta, [$participant]] = $this->createSecretSanta(3);
+        $secretSanta->update(['exchange_date' => now()->subDay()]);
+        (new SecretSantaDrawer)->draw($secretSanta);
+        $participant->forceFill(['revealed_at' => now()])->save();
+
+        $this->actingAs($participant->user)
+            ->get('/secret-mate')
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('secretSantas.0.isPast', true)
+                ->where('secretSantas.0.revealed', true));
+    }
+
     public function test_an_unknown_invitation_token_is_not_found(): void
     {
         $this->get('/secret-mate/invitations/nope')->assertNotFound();

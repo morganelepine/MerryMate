@@ -7,19 +7,26 @@ import PrimaryButton from "@/Components/Buttons/PrimaryButton";
 import CancelButton from "@/Components/Buttons/CancelButton";
 import useFieldProps from "@/hooks/useFieldProps";
 
-// Budget and date are optional: only the name is required.
-export default function SecretSantaForm({ onClose }) {
+// Creates a draw, or edits the one given. Budget and date are optional.
+export default function SecretSantaForm({ secretSanta, onClose }) {
     const form = useForm({
-        name: "",
-        budget: "",
-        exchange_date: "",
+        name: secretSanta?.name ?? "",
+        budget: secretSanta?.budget ?? "",
+        exchange_date: secretSanta?.exchangeDate ?? "",
     });
-    const { post, processing, errors } = form;
+    const { post, put, processing, errors } = form;
     const { field, inputId, errorId } = useFieldProps(form);
 
     const submit = (e) => {
         e.preventDefault();
-        post(route("secret-santas.store"));
+        if (secretSanta) {
+            put(route("secret-santas.update", secretSanta.id), {
+                preserveScroll: true,
+                onSuccess: onClose,
+            });
+        } else {
+            post(route("secret-santas.store"));
+        }
     };
 
     return (
@@ -71,7 +78,7 @@ export default function SecretSantaForm({ onClose }) {
             </div>
             <div className="flex items-center justify-end pt-4">
                 <PrimaryButton size="small" type="submit" disabled={processing}>
-                    Créer
+                    {secretSanta ? "Enregistrer" : "Créer"}
                 </PrimaryButton>
                 <CancelButton onClick={onClose} />
             </div>
@@ -80,5 +87,11 @@ export default function SecretSantaForm({ onClose }) {
 }
 
 SecretSantaForm.propTypes = {
+    secretSanta: PropTypes.shape({
+        id: PropTypes.number.isRequired,
+        name: PropTypes.string.isRequired,
+        budget: PropTypes.string,
+        exchangeDate: PropTypes.string,
+    }),
     onClose: PropTypes.func.isRequired,
 };

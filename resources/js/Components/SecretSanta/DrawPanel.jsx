@@ -8,9 +8,25 @@ import InputError from "@/Components/Utils/InputError";
 import Modal from "@/Components/Utils/Modal";
 import { PANEL } from "@/Components/Utils/surfaces";
 
+// Invitees who haven't joined yet would be left out of the draw.
+function PendingInvitations({ count }) {
+    return (
+        <p className="mt-3 rounded-xl bg-orange-50 p-3 text-sm text-orange-900">
+            {count > 1
+                ? `${count} invitations sont encore en attente : ces personnes ne feront pas partie du tirage.`
+                : "Une invitation est encore en attente : cette personne ne fera pas partie du tirage."}
+        </p>
+    );
+}
+
+PendingInvitations.propTypes = {
+    count: PropTypes.number.isRequired,
+};
+
 export default function DrawPanel({
     secretSanta,
     participantCount,
+    invitationCount,
     minParticipants,
 }) {
     const [confirming, setConfirming] = useState(false);
@@ -36,6 +52,9 @@ export default function DrawPanel({
             <p className="mt-1 text-sm text-gray-500">
                 Une fois lancé, le tirage est définitif.
             </p>
+            {invitationCount > 0 && (
+                <PendingInvitations count={invitationCount} />
+            )}
             <InputError message={errors.draw} className="mt-2" />
             <div className="mt-4 flex flex-wrap items-center gap-3">
                 <PrimaryButton
@@ -74,6 +93,9 @@ export default function DrawPanel({
                         Lancer le tirage entre {participantCount}{" "}
                         participant·e·s ?
                     </Modal.Title>
+                    {invitationCount > 0 && (
+                        <PendingInvitations count={invitationCount} />
+                    )}
                     <div className="mt-4 flex items-center">
                         <PrimaryButton
                             size="small"
@@ -96,5 +118,6 @@ DrawPanel.propTypes = {
         name: PropTypes.string.isRequired,
     }).isRequired,
     participantCount: PropTypes.number.isRequired,
+    invitationCount: PropTypes.number.isRequired,
     minParticipants: PropTypes.number.isRequired,
 };

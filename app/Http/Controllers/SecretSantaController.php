@@ -13,6 +13,7 @@ use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -37,6 +38,8 @@ class SecretSantaController extends Controller
             'secretSantas' => $participations->map(fn (SecretSantaParticipant $participation) => [
                 ...$this->summary($participation->secretSanta),
                 'participantCount' => $participation->secretSanta->participants_count,
+                'revealed' => $participation->revealed_at !== null,
+                'isPast' => $participation->secretSanta->exchange_date?->isBefore(today()) ?? false,
             ]),
         ]);
     }
@@ -78,6 +81,7 @@ class SecretSantaController extends Controller
             'secretSanta' => [
                 ...$this->summary($secretSanta),
                 'organizer' => $secretSanta->organizer->name,
+                'canEdit' => $user->can('update', $secretSanta),
                 'canManage' => $canManage,
             ],
             'participants' => $participants,
@@ -91,6 +95,15 @@ class SecretSantaController extends Controller
             'inviteUrl' => $canManage ? route('secret-santas.join', $secretSanta->invite_code) : null,
             'minParticipants' => SecretSantaDrawer::MIN_PARTICIPANTS,
         ]);
+    }
+
+    public function update(Request $request, SecretSanta $secretSanta): RedirectResponse
+    {
+        $this->authorize('update', $secretSanta);
+
+        $secretSanta->update($this->validated($request, $secretSanta));
+
+        return back();
     }
 
     public function destroy(SecretSanta $secretSanta): RedirectResponse
@@ -160,14 +173,18 @@ class SecretSantaController extends Controller
         ];
     }
 
-    private function validated(Request $request): array
+    private function validated(Request $request, ?SecretSanta $secretSanta = null): array
     {
         Price::normalize($request, ['budget']);
+        // A date already set may be in the past by now: only a new one must be upcoming.
+        $dateChanged = $request->input('exchange_date') !== $secretSanta?->exchange_date?->toDateString();
 
         return $request->validate([
             'name' => 'required|string|max:255',
             'budget' => Price::RULE,
-            'exchange_date' => 'nullable|date|after_or_equal:today',
+            'exchange_date' => ['nullable', 'date', Rule::when($dateChanged, 'after_or_equal:today')],
+        ], [
+            'exchange_date.after_or_equal' => 'La date d\'échange ne peut pas être déjà passée.',
         ]);
     }
 }
